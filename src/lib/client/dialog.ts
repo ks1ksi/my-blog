@@ -1,3 +1,50 @@
+// Some embedded browsers parse <dialog> but lack the modal API. In that
+// case keep the existing form and use an overlay with explicit focus handling.
+export function showReaderModal(dialog: HTMLDialogElement) {
+  if (
+    typeof dialog.showModal === "function" &&
+    typeof dialog.close === "function"
+  ) {
+    dialog.showModal();
+    return;
+  }
+  dialog.setAttribute("open", "");
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-modal", "true");
+  dialog.setAttribute("data-fallback-modal", "");
+  document.body.dataset.dialogFallback = dialog.id;
+  document.addEventListener("focusin", containFallbackFocus);
+}
+
+function containFallbackFocus(event: FocusEvent) {
+  const dialog = document.querySelector<HTMLElement>(
+    "dialog[data-fallback-modal]",
+  );
+  if (
+    dialog &&
+    event.target instanceof Node &&
+    !dialog.contains(event.target)
+  ) {
+    dialog
+      .querySelector<HTMLElement>("input, button")
+      ?.focus({ preventScroll: true });
+  }
+}
+
+export function closeReaderModal(dialog: HTMLDialogElement) {
+  if (!dialog.hasAttribute("data-fallback-modal")) {
+    dialog.close();
+    return;
+  }
+  for (const attribute of ["open", "role", "aria-modal", "data-fallback-modal"])
+    dialog.removeAttribute(attribute);
+  if (document.body.dataset.dialogFallback === dialog.id)
+    delete document.body.dataset.dialogFallback;
+  document.removeEventListener("focusin", containFallbackFocus);
+  // Mirror the deferred native event, including a possible immediate reopen.
+  queueMicrotask(() => dialog.dispatchEvent(new Event("close")));
+}
+
 // Native modal dialogs make the background inert, but Tab may still leave
 // the document or skip buttons depending on browser keyboard preferences.
 export function cycleDialogFocus(

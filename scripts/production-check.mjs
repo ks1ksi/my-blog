@@ -57,6 +57,7 @@ export function readOptions(args) {
 }
 
 export async function checkProduction({ url, commit }, fetcher = fetch) {
+  const production = new URL(url).origin === new URL(SITE_URL).origin;
   async function get(path) {
     const target = new URL(path, url);
     target.searchParams.set("verify", `${commit}-${Date.now()}`);
@@ -69,6 +70,12 @@ export async function checkProduction({ url, commit }, fetcher = fetch) {
     if (new URL(response.url || target).origin !== new URL(url).origin) {
       throw new Error(`${path}: unexpected cross-origin redirect`);
     }
+    if (
+      production &&
+      path === "/" &&
+      /\b(noindex|none)\b/i.test(response.headers.get("x-robots-tag") ?? "")
+    )
+      throw new Error("Production home is hidden from search engines");
     return response;
   }
   verifyBuildMetadata(await (await get("/build-info.json")).json(), commit);
@@ -76,18 +83,44 @@ export async function checkProduction({ url, commit }, fetcher = fetch) {
     ["/", /<html\b/i],
     ["/blog/", /<main\b/i],
     ["/tags/", /<main\b/i],
-    ["/rss.xml", /<rss\b/],
-    ["/sitemap-index.xml", /<sitemapindex\b/],
+    ["/rss.xml", /<rss\b[\s\S]*<item\b[\s\S]*<content:encoded\b/],
+    ["/robots.txt", /^Sitemap:\s*https?:\/\/[^\s]+\/sitemap-index\.xml\s*$/im],
+    ["/sitemap-index.xml", /<sitemapindex\b[\s\S]*\/sitemap-0\.xml<\/loc>/],
+    ["/sitemap-0.xml", /<urlset\b[\s\S]*\/blog\/[^<]+<\/loc>/],
     ["/pagefind/pagefind.js", /pagefind/i],
   ];
   for (const [path, pattern] of checks) {
-    if (!pattern.test(await (await get(path)).text())) {
+    const response = await get(path);
+    if (
+      path === "/rss.xml" &&
+      !/^(?:application\/(?:rss\+)?xml|text\/xml)\b/i.test(
+        response.headers.get("content-type") ?? "",
+      )
+    )
+      throw new Error("RSS feed is not being served as XML");
+    if (!pattern.test(await response.text())) {
       throw new Error(`${path}: unexpected response body`);
     }
   }
+  const index = await (await get("/pagefind/pagefind-entry.json")).json();
+  const korean = index?.languages?.ko;
+  if (
+    !korean?.hash ||
+    !Number.isInteger(korean.page_count) ||
+    korean.page_count < 1
+  )
+    throw new Error("Missing Korean search index");
+  const poster = Buffer.from(await (await get("/og.png")).arrayBuffer());
+  if (
+    poster.length < 24 ||
+    poster.toString("hex", 0, 8) !== "89504e470d0a1a0a" ||
+    poster.readUInt32BE(16) !== 1200 ||
+    poster.readUInt32BE(20) !== 630
+  )
+    throw new Error("Invalid social preview image");
   // Ensure a rollout did not change identity while route checks were running.
   verifyBuildMetadata(await (await get("/build-info.json")).json(), commit);
-  return checks.length;
+  return checks.length + 2;
 }
 
 export async function main(args = process.argv.slice(2)) {

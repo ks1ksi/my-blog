@@ -35,6 +35,38 @@ function fileForUrl(url) {
     ? path.join(target, "index.html")
     : target;
 }
+
+// A wildcard preserves the old path's case. Check that exact migration
+// redirects also cover the slash variant before those wildcard rules run.
+const redirects = new Map();
+const publishedPaths = new Set(
+  [...pages.values()].map((page) => page.url.href),
+);
+const rules = fs.readFileSync(path.join(root, "_redirects"), "utf8");
+for (const line of rules.split(/\r?\n/)) {
+  if (!line.trim() || line.trim().startsWith("#")) continue;
+  const [source, dest, status] = line.trim().split(/\s+/);
+  if (source.includes("*")) continue;
+  const target = new URL(dest, origin);
+  if (
+    status !== "301" ||
+    target.origin !== origin ||
+    !(dest.endsWith("/")
+      ? publishedPaths.has(target.href)
+      : fs.existsSync(fileForUrl(target))) ||
+    redirects.has(source) ||
+    target.href === new URL(source, origin).href
+  )
+    failures.push(`invalid or duplicate redirect: ${line}`);
+  redirects.set(source, dest);
+}
+for (const [source, dest] of redirects) {
+  if (!dest.endsWith("/")) continue;
+  const other = source.endsWith("/") ? source.slice(0, -1) : source + "/";
+  if (redirects.get(other) !== dest)
+    failures.push(`missing matching redirect: ${other} -> ${dest}`);
+}
+
 for (const page of pages.values()) {
   const nodes = page.nodes.map((node) => ({
     tag: node.tagName,
@@ -232,6 +264,7 @@ console.log(
       images,
       imageCandidates,
       checkedLinks,
+      redirects: redirects.size,
       sitemapUrls: sitemapUrls.size,
       indexedPages,
       failures,

@@ -1,6 +1,25 @@
 html:has(dialog[open]) {
   overflow: hidden;
 }
+dialog:not([open]) {
+  display: none;
+}
+body[data-dialog-fallback] {
+  overflow: hidden;
+}
+body[data-dialog-fallback]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 105;
+  background: var(--color-overlay);
+}
+dialog[data-fallback-modal] {
+  position: fixed;
+  z-index: 110;
+  inset: 0;
+  height: fit-content;
+}
 #search-dialog {
   width: min(40rem, calc(100% - 2rem));
   max-height: 85vh;

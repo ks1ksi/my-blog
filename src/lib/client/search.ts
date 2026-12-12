@@ -1,4 +1,4 @@
-import { cycleDialogFocus } from "./dialog";
+import { cycleDialogFocus, showReaderModal, closeReaderModal } from "./dialog";
 import { createRetryableLoader } from "./retryable-loader";
 import { trackSearchViewport } from "./search-viewport";
 
@@ -42,7 +42,7 @@ export async function openSearch(trigger?: HTMLElement) {
   const dialog = getSearchDialog();
   if (!dialog) return;
 
-  if (!dialog.open) {
+  if (!dialog.hasAttribute("open")) {
     // Pointer activation does not focus buttons in Safari. Remember the
     // explicit opener, while keyboard shortcuts keep their existing focus.
     searchTrigger =
@@ -52,7 +52,7 @@ export async function openSearch(trigger?: HTMLElement) {
         : null);
     stopTrackingViewport?.();
     stopTrackingViewport = trackSearchViewport(dialog);
-    dialog.showModal();
+    showReaderModal(dialog);
   }
 
   // iOS can open the soft keyboard only within the activation task. This
@@ -64,7 +64,7 @@ export async function openSearch(trigger?: HTMLElement) {
   const isCurrent = () =>
     attempt === openAttempt &&
     dialog.isConnected &&
-    dialog.open &&
+    dialog.hasAttribute("open") &&
     dialog === getSearchDialog();
   updateSearchStatus(dialog, "loading");
 
@@ -113,7 +113,7 @@ export function finishSearchClose({ restoreFocus = true } = {}) {
       if (
         attempt !== openAttempt ||
         !dialog?.isConnected ||
-        dialog.open ||
+        dialog.hasAttribute("open") ||
         dialog !== getSearchDialog() ||
         !trigger.isConnected ||
         !document.hasFocus()
@@ -133,7 +133,7 @@ export function finishSearchClose({ restoreFocus = true } = {}) {
 
 export function closeSearch({ restoreFocus = true } = {}) {
   const dialog = getSearchDialog();
-  if (dialog?.open) dialog.close();
+  if (dialog?.hasAttribute("open")) closeReaderModal(dialog);
   finishSearchClose({ restoreFocus });
 }
 
@@ -141,7 +141,7 @@ export function closeSearch({ restoreFocus = true } = {}) {
 // page. Keep its in-flight stylesheet, input selection and modal focus.
 export function swapWithSearch(next: Document, swap: () => void) {
   const dialog = getSearchDialog();
-  if (!dialog?.open) return swap();
+  if (!dialog?.hasAttribute("open")) return swap();
 
   const styles = document.getElementById("search-font-styles");
   if (styles instanceof HTMLLinkElement)
@@ -154,9 +154,11 @@ export function swapWithSearch(next: Document, swap: () => void) {
     searchTrigger = document.getElementById("magnifying-glass");
   // Routers fall back to detaching persisted elements in browsers without
   // moveBefore. A reattached dialog can stay open outside the top layer.
-  if (!CSS.supports("selector(:modal)") || !dialog.matches(":modal")) {
-    if (dialog.open) dialog.close();
-    dialog.showModal();
+  if (dialog.hasAttribute("data-fallback-modal")) {
+    document.body.dataset.dialogFallback = dialog.id;
+  } else if (!CSS.supports("selector(:modal)") || !dialog.matches(":modal")) {
+    if (dialog.hasAttribute("open")) closeReaderModal(dialog);
+    showReaderModal(dialog);
   }
   if (focused instanceof HTMLElement && dialog.contains(focused))
     focused.focus({ preventScroll: true });
@@ -164,7 +166,7 @@ export function swapWithSearch(next: Document, swap: () => void) {
 
 export function handleSearchKey(event: KeyboardEvent) {
   const dialog = getSearchDialog();
-  if (!dialog?.open) return false;
+  if (!dialog?.hasAttribute("open")) return false;
   if (event.key !== "Escape") return cycleDialogFocus(event, dialog);
   if (event.isComposing) return false;
   // We close and restore focus ourselves. Do not also let the native Escape
@@ -177,7 +179,8 @@ export function handleSearchKey(event: KeyboardEvent) {
 export function handleSearchClose(event: Event) {
   const dialog = getSearchDialog();
   // A queued close event from an earlier open must not cancel a new opening.
-  if (event.target === dialog && !dialog?.open) finishSearchClose();
+  if (event.target === dialog && !dialog?.hasAttribute("open"))
+    finishSearchClose();
 }
 
 export function handleSearchPreloadIntent(event: Event) {

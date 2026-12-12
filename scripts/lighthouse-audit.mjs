@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { verifyBuildMetadata } from "./production-check.mjs";
 
 const origin = process.env.AUDIT_ORIGIN ?? "https://ks1ksi.io";
 const expected = process.env.AUDIT_COMMIT;
@@ -10,15 +11,13 @@ async function identity() {
     `${origin}/build-info.json?audit=${Date.now()}`,
     {
       cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
     },
   );
   if (!response.ok)
     throw new Error(`Build identity returned ${response.status}`);
   const data = await response.json();
-  if (expected && (data.commit !== expected || data.dirty))
-    throw new Error(
-      "Measured deployment does not match the requested clean commit",
-    );
+  if (expected) verifyBuildMetadata(data, expected);
   return data;
 }
 

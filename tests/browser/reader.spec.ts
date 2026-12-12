@@ -191,6 +191,53 @@ test("theme and browser tint stay in sync across tabs, navigation and system cha
   );
 });
 
+test("an embedded browser without showModal can search and enlarge images", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+      value: undefined,
+    });
+    Object.defineProperty(HTMLDialogElement.prototype, "close", {
+      value: undefined,
+    });
+  });
+  await page.goto(PHOTO);
+  const button = page.locator("#magnifying-glass");
+  const search = page.locator("#search-dialog");
+  await button.click();
+  await expect(search).toHaveAttribute("aria-modal", "true");
+  const input = search.locator("input");
+  await expect(input).toBeFocused();
+  await input.fill("운영체제");
+  await expect(search.locator(".search-result").first()).toBeVisible();
+  await page.locator(".site-brand").focus();
+  expect(
+    await search.evaluate((node) => node.contains(document.activeElement)),
+  ).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(button).toBeFocused();
+  await button.click();
+  await page.mouse.click(3, 3);
+  await expect(search).not.toBeVisible();
+  const photo = page.locator(".image-trigger").first();
+  await photo.click();
+  await expect(page.locator("#image-viewer [data-close]")).toBeFocused();
+  await expect(page.locator("#image-viewer img")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(photo).toBeFocused();
+  await expect(page.locator("body")).not.toHaveAttribute(
+    "data-dialog-fallback",
+  );
+  await button.click();
+  await input.fill("OSTEP");
+  await search.locator(".search-result").first().click();
+  await expect(page).toHaveURL(/\/blog\/ostep-/);
+  await expect(page.locator("body")).not.toHaveAttribute(
+    "data-dialog-fallback",
+  );
+});
+
 test("reading links, images and native disclosures work with JavaScript disabled", async ({
   browser,
   baseURL,
@@ -203,6 +250,8 @@ test("reading links, images and native disclosures work with JavaScript disabled
   try {
     const page = await context.newPage();
     await page.goto("/");
+    await expect(page.locator("#magnifying-glass")).toBeHidden();
+    await expect(page.locator("#theme-toggle")).toBeHidden();
     await page.locator(".post-link").first().click();
     await expect(page.locator("article[data-pagefind-body]")).toBeVisible();
     await expect(page.locator("article img").first()).toBeVisible();

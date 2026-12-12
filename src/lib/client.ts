@@ -93,7 +93,13 @@ function handleDocumentClick(event: MouseEvent) {
   }
 
   const dialog = getSearchDialog();
-  if (dialog?.open && event.target === dialog) closeSearch();
+  if (
+    dialog?.hasAttribute("open") &&
+    (event.target === dialog ||
+      (dialog.hasAttribute("data-fallback-modal") &&
+        event.target === document.body))
+  )
+    closeSearch();
 }
 
 function handleDocumentKeydown(event: KeyboardEvent) {

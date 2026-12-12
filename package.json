@@ -85,5 +85,8 @@
     "micromark-extension-math": {
       "katex": "$katex"
     }
+  },
+  "allowScripts": {
+    "fsevents": false
   }
 }

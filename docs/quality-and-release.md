@@ -30,6 +30,8 @@ data, and the RSS order against the archive. It compares feed prose, images
 and code to rendered posts and inspects PNG dimensions and border pixels.
 `npm run check:content` checks internal links, anchors, IDs, image candidates,
 the search index, shared and per-page fonts, and generated-directory leaks.
+It verifies that explicit redirects resolve to published targets and that
+legacy page URLs work both with and without a trailing slash.
 Both commands use existing build output.
 
 ## Browser coverage
@@ -46,7 +48,7 @@ mobile device emulation. The suite exercises the following behavior.
 - Article heading links, native hash history, and back-to-top
 - Clipboard and deferred comment loading, including failure and retry
 - 320px reflow, up to 200% text size, and dialog bounds
-- Font recovery, blocked storage, legacy popover support and cross-tab themes
+- Font recovery, blocked storage, popover and dialog fallbacks and cross-tab themes
 - Full-resolution media, failed image downloads, image zoom and focus return
 - Search while the engine loads, result pagination, and keyboard traversal
 - Short mobile viewports and simulated visual-viewport keyboard resize/pan,
@@ -92,9 +94,12 @@ npm run check:production -- --commit FULL_GIT_SHA --wait-seconds 600
 The default origin comes from `src/config/site.mjs`. To inspect a preview,
 append `--url https://the-preview-origin.example`. The checker requires the
 explicit full expected SHA, bypasses normal caches, checks build identity both
-before and after public route/feed/sitemap/search smoke checks, and returns a
+before and after ten public endpoint checks, and returns a
 nonzero status on failure or timeout. An HTTP 200 alone is never considered
-proof that the requested commit deployed. The metadata identifies the sampled deployment. Other CDN edges can take longer to converge.
+proof that the requested commit deployed. The checks cover home, archive,
+tags, the RSS response type and full-text markup, robots, both sitemaps,
+Pagefind and its Korean index, and the social image dimensions. The metadata
+identifies the sampled deployment. Other CDN edges can take longer to converge.
 
 The workflow does not change repository branch protection, hosting settings,
 access, or deployment permissions. Existing main auto-deploy still uses its

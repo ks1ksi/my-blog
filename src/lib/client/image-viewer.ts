@@ -1,11 +1,11 @@
-import { cycleDialogFocus } from "./dialog";
+import { cycleDialogFocus, showReaderModal, closeReaderModal } from "./dialog";
 
 export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
   const article = root
     .closest("main")
     ?.querySelector("article[data-pagefind-body]");
   const dialog = root.querySelector("dialog");
-  if (!article || !dialog || typeof dialog.showModal !== "function") return;
+  if (!article || !dialog) return;
 
   const frame = dialog.querySelector<HTMLElement>(".viewer-frame")!;
   const caption = dialog.querySelector<HTMLElement>(".viewer-caption")!;
@@ -40,7 +40,7 @@ export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
   };
 
   const show = (button: HTMLButtonElement, source: HTMLImageElement) => {
-    if (dialog.open) return;
+    if (dialog.hasAttribute("open")) return;
     opener = button;
     original.href = source.src;
     template.after(original);
@@ -57,18 +57,18 @@ export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
       preview.src = source.currentSrc;
       frame.replaceChildren(preview);
     }
-    dialog.showModal();
+    showReaderModal(dialog);
     close.focus({ preventScroll: true });
     setZoom(false);
     resize();
     photo.onload = () => {
-      if (photo !== fullImage || !dialog.open) return;
+      if (photo !== fullImage || !dialog.hasAttribute("open")) return;
       feedback.textContent = "";
       frame.replaceChildren(photo);
       resize();
     };
     photo.onerror = () => {
-      if (photo !== fullImage || !dialog.open) return;
+      if (photo !== fullImage || !dialog.hasAttribute("open")) return;
       feedback.textContent =
         "원본을 불러오지 못했습니다. 새 탭에서 다시 열어 보세요.";
     };
@@ -102,30 +102,46 @@ export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
     original.remove();
     feedback.textContent = caption.textContent = "";
   };
-  signal.addEventListener("abort", clear, { once: true });
+  signal.addEventListener(
+    "abort",
+    () => {
+      if (dialog.hasAttribute("data-fallback-modal")) closeReaderModal(dialog);
+      clear();
+    },
+    { once: true },
+  );
   window.addEventListener(
     "resize",
     () => {
-      if (dialog.open) resize();
+      if (dialog.hasAttribute("open")) resize();
     },
     options,
   );
   dialog.addEventListener(
     "keydown",
-    (event) => cycleDialogFocus(event, dialog),
+    (event) => {
+      if (
+        event.key === "Escape" &&
+        !event.isComposing &&
+        dialog.hasAttribute("data-fallback-modal")
+      ) {
+        event.preventDefault();
+        closeReaderModal(dialog);
+      } else cycleDialogFocus(event, dialog);
+    },
     options,
   );
   dialog.addEventListener(
     "close",
     () => {
-      if (dialog.open) return;
+      if (dialog.hasAttribute("open")) return;
       clear();
       opener?.focus({ preventScroll: true });
       opener = undefined;
     },
     options,
   );
-  close.addEventListener("click", () => dialog.close(), options);
+  close.addEventListener("click", () => closeReaderModal(dialog), options);
   zoom.addEventListener(
     "click",
     () => setZoom(!frame.hasAttribute("data-zoomed")),
@@ -135,7 +151,7 @@ export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
     "click",
     (event) => {
       if (event.target === frame) {
-        dialog.close();
+        closeReaderModal(dialog);
         return;
       }
       if (zoom.hidden || !fullImage || event.target !== fullImage) return;

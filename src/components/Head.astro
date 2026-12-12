@@ -50,6 +50,15 @@ const toIsoString = (date: string | Date) =>
   data-dark="#10191c"
 />
 <meta name="format-detection" content="telephone=no" />
+<noscript>
+  <style is:inline>
+    #magnifying-glass,
+    #theme-toggle,
+    #theme-picker {
+      display: none;
+    }
+  </style>
+</noscript>
 {import.meta.env.DEV && <link rel="stylesheet" href={devFontStyles} />}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="icon" href="/favicon.ico" sizes="48x48" />

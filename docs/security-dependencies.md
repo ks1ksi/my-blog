@@ -19,6 +19,10 @@ and a clean `npm ci`. TypeScript 6.0.3 is the latest compatible version for
 `@astrojs/check` 0.9.12, whose peer dependency accepts TypeScript 5 or 6.
 Recheck that range when upgrading the checker.
 
+The optional macOS watcher `fsevents` ships a prebuilt binary. The project
+denies its install script with npm's `allowScripts` setting. File watching
+was checked after a clean install on macOS with this setting.
+
 ## Scoped resolutions
 
 - The typography plugin resolves `postcss-selector-parser` 6.1.6.

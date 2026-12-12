@@ -68,24 +68,53 @@ describe("deployment identity", () => {
   });
 
   it("checks route responses and rechecks the exact build identity", async () => {
+    const poster = Buffer.alloc(24);
+    poster.write("89504e470d0a1a0a", "hex");
+    poster.writeUInt32BE(1200, 16);
+    poster.writeUInt32BE(630, 20);
     const bodies = {
       "/": "<html lang='ko'>",
       "/blog/": "<main>",
       "/tags/": "<main>",
-      "/rss.xml": "<rss>",
-      "/sitemap-index.xml": "<sitemapindex>",
+      "/rss.xml": "<rss><item><content:encoded>",
+      "/robots.txt": "Sitemap: https://example.com/sitemap-index.xml",
+      "/sitemap-index.xml":
+        "<sitemapindex><loc>https://example.com/sitemap-0.xml</loc>",
+      "/sitemap-0.xml": "<urlset><loc>https://example.com/blog/post/</loc>",
       "/pagefind/pagefind.js": "// pagefind",
+      "/pagefind/pagefind-entry.json": JSON.stringify({
+        languages: { ko: { hash: "ko_123", page_count: 1 } },
+      }),
+      "/og.png": poster,
       "/build-info.json": JSON.stringify(clean),
     };
     const calls = [];
     const fetcher = async (url) => {
       calls.push(url.pathname);
-      return new Response(bodies[url.pathname]);
+      return new Response(bodies[url.pathname], {
+        headers:
+          url.pathname === "/rss.xml"
+            ? { "Content-Type": "application/rss+xml; charset=utf-8" }
+            : {},
+      });
     };
     await expect(
       checkProduction({ url: "https://example.com", commit }, fetcher),
-    ).resolves.toBe(6);
+    ).resolves.toBe(10);
     expect(calls.filter((path) => path === "/build-info.json")).toHaveLength(2);
+    for (const [path, message] of [
+      ["/rss.xml", /served as XML/],
+      ["/robots.txt", /robots.txt/],
+      ["/sitemap-0.xml", /sitemap-0.xml/],
+      ["/pagefind/pagefind-entry.json", /Korean search index/],
+      ["/og.png", /preview image/],
+    ]) {
+      await expect(
+        checkProduction({ url: "https://example.com", commit }, (url) =>
+          url.pathname === path ? new Response("{}") : fetcher(url),
+        ),
+      ).rejects.toThrow(message);
+    }
     await expect(
       checkProduction(
         { url: "https://example.com", commit },
