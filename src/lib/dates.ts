@@ -23,6 +23,19 @@ const yearFormatter = new Intl.DateTimeFormat("en", {
   timeZone: SITE_TIME_ZONE,
 });
 
+type DatedEntry = { id: string; data: { date: Date } };
+
+export function comparePublicationOrder(a: DatedEntry, b: DatedEntry) {
+  const newestFirst = b.data.date.getTime() - a.data.date.getTime();
+  if (newestFirst) return newestFirst;
+
+  // Preserve the published archive's lexical slug order at the RSS cutoff.
+  // Filesystem order and locale-aware sorting can change which posts appear.
+  const left = a.id.normalize("NFC");
+  const right = b.id.normalize("NFC");
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
 export function formatDate(date: Date) {
   return dateFormatter.format(date);
 }

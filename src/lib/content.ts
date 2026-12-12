@@ -1,5 +1,5 @@
 import { type CollectionEntry, getCollection } from "astro:content";
-import { getSiteYear } from "./dates";
+import { comparePublicationOrder, getSiteYear } from "./dates";
 
 export type BlogPost = CollectionEntry<"blog">;
 
@@ -14,20 +14,9 @@ export type TagWithPosts = {
   posts: BlogPost[];
 };
 
-function sortPostsByDate(posts: BlogPost[]) {
-  // Glob order depends on the filesystem. Same-day posts must keep their
-  // neighbors and feed order across macOS, Linux, and incremental builds.
-  return posts.sort(
-    (a, b) =>
-      b.data.date.valueOf() - a.data.date.valueOf() ||
-      a.id.localeCompare(b.id, "ko-KR", { numeric: true }),
-  );
-}
-
 export async function getPublishedPosts() {
-  return sortPostsByDate(
-    await getCollection("blog", ({ data }) => !data.draft),
-  );
+  const posts = await getCollection("blog", ({ data }) => !data.draft);
+  return posts.sort(comparePublicationOrder);
 }
 
 export async function getRecentPosts(limit: number) {

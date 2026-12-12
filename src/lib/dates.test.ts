@@ -1,11 +1,49 @@
 import { describe, expect, it } from "vitest";
 import {
+  comparePublicationOrder,
   formatDate,
   formatLongDate,
   formatShortDate,
   getSiteYear,
 } from "./dates";
 import { cardSummary, readingTime } from "./utils";
+
+describe("publication order", () => {
+  const post = (id: string, date = "2023-07-02") => ({
+    id,
+    data: { date: new Date(date) },
+  });
+
+  it("keeps the published order when many posts share the RSS cutoff", () => {
+    const posts = [
+      post("백준-1588번"),
+      post("2022-성균관대학교"),
+      post("백준-10986번"),
+      post("bulk-insert"),
+      post("2022-skku"),
+      post("백준--2261번"),
+      post("newer", "2023-07-03"),
+      post("archive", "2023-07-01"),
+    ];
+    const ordered = posts.sort(comparePublicationOrder).map(({ id }) => id);
+    expect(ordered).toEqual([
+      "newer",
+      "2022-skku",
+      "2022-성균관대학교",
+      "bulk-insert",
+      "백준--2261번",
+      "백준-10986번",
+      "백준-1588번",
+      "archive",
+    ]);
+  });
+
+  it("compares composed and decomposed slugs consistently", () => {
+    const decomposed = post("한글".normalize("NFD"));
+    expect(comparePublicationOrder(decomposed, post("한글"))).toBe(0);
+    expect(comparePublicationOrder(decomposed, post("가나다"))).toBe(1);
+  });
+});
 
 describe("Korean site dates", () => {
   it("uses the same KST date and year across UTC year boundaries", () => {
