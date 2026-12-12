@@ -18,8 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
@@ -28,18 +28,18 @@ jobs:
       - name: Format, unit, tag, type, build, and generated-output checks
         run: npm run build
       - name: Install browser engines
-        run: npx playwright install --with-deps chromium webkit
+        run: npx playwright install --with-deps chromium webkit firefox
       - name: Desktop and mobile browser smoke and accessibility checks
         run: npm run test:browser
       - name: Capture actual header pixels across touch navigation
         run: |
-          npm run preview -- --host 127.0.0.1 --port 4321 > /tmp/header-preview.log 2>&1 &
+          npm run preview -- --ignore-lock --host 127.0.0.1 --port 4321 > /tmp/header-preview.log 2>&1 &
           preview_pid=$!
           trap 'kill "$preview_pid"' EXIT
           node scripts/header-render-audit.mjs
       - name: Preserve rendered header evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: header-render-evidence
           path: render-audit/
@@ -47,7 +47,7 @@ jobs:
           if-no-files-found: ignore
       - name: Preserve failure diagnostics
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: browser-failure-report
           path: |
