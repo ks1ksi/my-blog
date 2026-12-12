@@ -15,10 +15,12 @@ export function readPreference(kind: StorageKind, key: string) {
 }
 
 export function writePreference(kind: StorageKind, key: string, value: string) {
-  memory.set(`${kind}:${key}`, value);
+  const memoryKey = `${kind}:${key}`;
   try {
     window[`${kind}Storage`].setItem(key, value);
+    memory.delete(memoryKey);
   } catch {
+    memory.set(memoryKey, value);
     // Persistence is optional; the in-memory preference still takes effect.
   }
 }

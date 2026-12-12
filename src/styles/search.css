@@ -1,173 +1,145 @@
-/* Keep Pagefind's native UI, with the same theme and focus states as the site. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
 #search-dialog {
   width: min(40rem, calc(100% - 2rem));
+  max-height: 85vh;
   max-height: 85dvh;
   margin: auto;
   padding: var(--space-6);
-  overflow: auto;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   color: var(--color-text);
-  /* A raised layer: in dark mode the surface is a step lighter than the page. */
   background: var(--color-surface);
   box-shadow: 0 24px 80px rgb(0 0 0 / 0.2);
+  overscroll-behavior: contain;
+}
+#search-dialog[open],
+#search {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 #search-dialog::backdrop {
   background: var(--color-overlay);
 }
 .search-heading {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-3);
 }
 .search-heading h2 {
   font-size: var(--text-xl);
   font-weight: var(--weight-bold);
 }
-#search-close,
-#search-retry,
-#search-reload {
+#search-dialog button {
   min-height: 44px;
   min-width: 44px;
   padding-inline: 0.75rem;
   border-radius: var(--radius-sm);
-  background: var(--color-surface-muted);
   color: var(--color-text);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
 }
-#search-close:hover,
-#search-retry:hover,
-#search-reload:hover {
+#search-dialog button:is(:hover, :focus-visible) {
   background: var(--color-accent-subtle);
+  color: var(--color-accent);
 }
-#search-retry,
-#search-reload {
-  margin-top: var(--space-3);
-}
-.search-help {
-  margin-top: var(--space-4);
-  font-size: var(--text-xs);
-  color: var(--color-muted);
-}
-#search .pagefind-ui__form {
-  position: relative;
-}
-#search .pagefind-ui__form::before,
-#search .pagefind-ui__search-clear {
-  display: none !important;
-}
-#search .pagefind-ui__search-input {
-  width: 100%;
-  min-height: 48px;
-  padding: 0.75rem 1rem;
+.search-field {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 50px;
+  padding-inline: 0.875rem 0.125rem;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
-  color: var(--color-text-strong);
-  background: var(--color-surface);
-  font-size: var(--text-base);
-  font-weight: var(--weight-regular);
+  color: var(--color-muted);
 }
-#search .pagefind-ui__search-input:focus {
-  outline: none;
+.search-field:focus-within {
   border-color: var(--color-focus);
   box-shadow: 0 0 0 1px var(--color-focus);
+  color: var(--color-focus);
 }
-#search .pagefind-ui__search-input::placeholder {
+.search-field input {
+  flex: 1;
+  min-height: 44px;
+  min-width: 0;
+  outline: none;
+  color: var(--color-text-strong);
+  font-size: max(16px, 1rem);
+  line-height: 1.4;
+}
+.search-field input::placeholder {
   color: var(--color-muted);
   opacity: 1;
 }
-#search .pagefind-ui__drawer {
-  margin-top: var(--space-6);
+.search-drawer {
+  min-height: 0;
+  margin: 0 -0.375rem;
+  padding-inline: 0.375rem;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
 }
-/* Results read like the post lists: rows split by a hairline, no boxes. */
-#search .pagefind-ui__results {
-  display: grid;
-  gap: 0;
-  padding: 0;
-}
-#search .pagefind-ui__result {
-  margin: 0;
-  padding: var(--space-4) 0;
-  border: 0;
-  border-bottom: 1px solid var(--color-border);
-  border-radius: 0;
-  background: none;
-  cursor: pointer;
-}
-#search .pagefind-ui__result:first-child {
-  padding-top: var(--space-2);
-}
-#search .pagefind-ui__result-link {
-  color: var(--color-text-strong);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-tight);
-  text-decoration: none;
-}
-#search .pagefind-ui__result-link:visited {
-  color: var(--color-visited);
-}
-#search .pagefind-ui__result:hover .pagefind-ui__result-link,
-#search .pagefind-ui__result-link:focus-visible {
-  color: var(--color-accent);
-  text-decoration: underline;
-  text-underline-offset: 5px;
-}
-#search .pagefind-ui__result-title {
-  margin: 0;
-  padding: 0;
-}
-#search .pagefind-ui__result-excerpt {
-  margin-top: var(--space-2);
-  color: var(--color-text);
-  font-size: var(--text-md);
-  font-weight: var(--weight-regular);
-  line-height: 1.7;
-}
-#search .pagefind-ui__message {
-  padding: 0 0 0.75rem;
+#search-summary:not(:empty),
+#search-load-status {
+  margin-block: var(--space-4) var(--space-1);
+  font-size: var(--text-sm);
+  line-height: 1.6;
   color: var(--color-muted);
-  font-weight: var(--weight-regular);
 }
-#search mark {
-  padding-inline: 0.125em;
-  border-radius: 3px;
-  color: var(--color-text-strong);
-  background: var(--color-accent-active);
-  font-weight: var(--weight-medium);
+#search-retry,
+#search-reload,
+#search-more {
+  margin-block: var(--space-3) var(--space-1);
+  background: var(--color-surface-muted);
 }
-
 #search-reload {
   margin-left: var(--space-2);
 }
-
-@media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
-  #search-dialog[open] {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  #search-dialog .search-heading,
-  #search-dialog > .search-help,
-  #search .pagefind-ui__search-input {
-    flex-shrink: 0;
-  }
-  #search:not([hidden]),
-  #search > .pagefind-ui,
-  #search .pagefind-ui__form {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }
-  #search .pagefind-ui__drawer {
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-    margin-top: var(--space-4);
-  }
-  #search .pagefind-ui__results-area {
-    margin-top: 0;
-  }
+#search-more {
+  width: 100%;
+}
+#search-results li + li {
+  border-top: 1px solid var(--color-border);
+}
+.search-result {
+  display: block;
+  padding-block: var(--space-4);
+  color: var(--color-text-strong);
+  text-decoration: none;
+}
+#search-dialog :is(.search-result, #search button):focus-visible {
+  outline-offset: -2px;
+}
+.search-result strong {
+  font-size: 1.0625rem;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+}
+.search-result:visited {
+  color: var(--color-visited);
+}
+.search-result:is(:hover, :focus-visible) strong {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.search-excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: var(--space-1);
+  color: var(--color-text);
+  font-size: var(--text-md);
+  line-height: 1.65;
+}
+#search mark {
+  color: var(--color-text-strong);
+  background: var(--color-accent-active);
+  font-weight: var(--weight-bold);
 }

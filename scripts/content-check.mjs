@@ -1,46 +1,32 @@
 import fs from "node:fs";
 import path from "node:path";
-import { parse } from "parse5";
+import { attrs, readPages, walk } from "./site-output.mjs";
 import { SITE_URL } from "../src/config/site.mjs";
 
 const root = path.resolve(process.argv[2] ?? "dist");
 const origin = new URL(SITE_URL).origin;
 const failures = [];
-function walk(dir) {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const file = path.join(dir, entry.name);
-    return entry.isDirectory() ? walk(file) : [file];
-  });
+for (const unexpected of [
+  ".astro",
+  "node_modules",
+  "dist",
+  ".git",
+  ".env",
+  ".env.production",
+  "src",
+  "tmp",
+]) {
+  if (fs.existsSync(path.join(root, unexpected)))
+    failures.push(`unexpected development artifact in output: ${unexpected}`);
 }
-function elements(node) {
-  return [node, ...(node.childNodes ?? []).flatMap(elements)];
-}
-function attrs(node) {
-  return Object.fromEntries(
-    (node.attrs ?? []).map(({ name, value }) => [name, value]),
-  );
-}
-const pages = new Map();
-for (const file of walk(root).filter((file) => file.endsWith(".html"))) {
-  const relative = path.relative(root, file).split(path.sep).join("/");
-  const route =
-    relative === "404.html" ? "404/" : relative.replace(/index\.html$/, "");
-  const url = new URL(`/${route}`, origin);
-  const nodes = elements(parse(fs.readFileSync(file, "utf8"))).filter(
-    (node) => node.tagName,
-  );
-  pages.set(file, {
-    relative,
-    url,
-    nodes,
-    ids: new Set(nodes.map((node) => attrs(node).id).filter(Boolean)),
-  });
-}
+const pages = readPages(root);
 let posts = 0;
 let mathPages = 0;
 let images = 0;
+let imageCandidates = 0;
 let checkedLinks = 0;
 const indexableUrls = new Set();
+let sharedFontCss;
 const fail = (page, message) => failures.push(`${page.relative}: ${message}`);
 function fileForUrl(url) {
   if (url.pathname === "/404/") return path.join(root, "404.html");
@@ -54,6 +40,12 @@ for (const page of pages.values()) {
     tag: node.tagName,
     ...attrs(node),
   }));
+  const ids = new Set();
+  for (const node of nodes) {
+    if (!node.id) continue;
+    if (ids.has(node.id)) fail(page, `duplicate id: ${node.id}`);
+    ids.add(node.id);
+  }
   const fontStyles = page.nodes.filter(
     (node) => node.tagName === "style" && "data-page-font" in attrs(node),
   );
@@ -74,22 +66,31 @@ for (const page of pages.values()) {
   const stackCss =
     fontStacks[0]?.childNodes?.map((node) => node.value ?? "").join("") ?? "";
   const family = fontStyles[0] && attrs(fontStyles[0])["data-page-font"];
+  sharedFontCss ??= uiFontCss;
+  const pageFace = Boolean(fontStyles.length || fontStacks.length);
   if (
-    fontStyles.length !== 1 ||
-    fontStacks.length !== 1 ||
-    !family ||
-    !fontCss.includes(`font-family:"${family}"`) ||
-    !stackCss.includes(`--font-sans:"${family}"`) ||
-    fontPreloads.length !== 2 ||
-    !fontPreloads.every((link) => "crossorigin" in link) ||
-    !fontCss.includes(fontPreloads[0]?.href) ||
     uiFontStyles.length !== 1 ||
-    !uiFontCss.includes(fontPreloads[1]?.href) ||
+    !uiFontCss.includes(fontPreloads[0]?.href) ||
     !uiFontCss.includes("font-display:swap") ||
-    !fontCss.includes("font-display:swap") ||
-    !stackCss.includes('"Pretendard Variable"')
+    uiFontCss !== sharedFontCss ||
+    fontPreloads.length !== (pageFace ? 2 : 1) ||
+    !fontPreloads.every(
+      (link) => "crossorigin" in link && link.type === "font/woff2",
+    ) ||
+    (pageFace &&
+      (fontStyles.length !== 1 ||
+        fontStacks.length !== 1 ||
+        !family ||
+        !fontCss.includes(`font-family:"${family}"`) ||
+        !stackCss.includes(`--font-page:"${family}"`) ||
+        !fontCss.includes(fontPreloads[1]?.href) ||
+        !fontCss.includes("font-display:swap"))) ||
+    (!pageFace &&
+      nodes.some(
+        (node) => node.tag === "article" && "data-pagefind-body" in node,
+      ))
   ) {
-    fail(page, "missing or inconsistent page font and dynamic-text fallback");
+    fail(page, "missing or inconsistent shared/page fonts");
   }
   const meta = (name) =>
     nodes.find(
@@ -118,6 +119,9 @@ for (const page of pages.values()) {
     )
       fail(page, "invalid publication/modification dates");
   }
+  const hasImages = nodes.some((node) => node.tag === "img");
+  if (post && hasImages !== ids.has("image-viewer"))
+    fail(page, "image viewer must match article images");
   const hasMath = nodes.some((node) =>
     node.class?.split(/\s+/).includes("katex"),
   );
@@ -125,14 +129,27 @@ for (const page of pages.values()) {
     (node) =>
       node.tag === "link" &&
       node.rel === "stylesheet" &&
-      node.href?.includes("katex.min."),
+      node.href?.includes("katex-swap.min."),
   );
   if (hasMath) mathPages++;
   if (hasMath !== mathStyle)
     fail(page, "math stylesheet does not match rendered formulas");
   for (const node of nodes) {
+    if (node.tag === "a" && !node.href) fail(page, "anchor without an address");
     if (node.tag === "img") {
       images++;
+      if (!node.src || !(Number(node.width) > 0 && Number(node.height) > 0))
+        fail(page, "image requires a source and dimensions");
+      if (node.srcset && !node.sizes)
+        fail(page, "responsive image is missing sizes");
+      for (const candidate of node.srcset?.split(/,\s+/) ?? []) {
+        const [src, size] = candidate.trim().split(/\s+/);
+        const target = new URL(src, page.url);
+        if (target.origin !== origin) continue;
+        imageCandidates++;
+        if (!/^\d+w$/.test(size) || !fs.existsSync(fileForUrl(target)))
+          fail(page, `invalid local image candidate: ${candidate}`);
+      }
       if (typeof node.alt !== "string") fail(page, "image is missing alt text");
       // Empty alt is valid for a genuinely decorative image. File names are
       // never a useful replacement for the content of an article diagram.
@@ -213,6 +230,7 @@ console.log(
       posts,
       mathPages,
       images,
+      imageCandidates,
       checkedLinks,
       sitemapUrls: sitemapUrls.size,
       indexedPages,

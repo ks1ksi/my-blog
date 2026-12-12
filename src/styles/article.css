@@ -1,7 +1,8 @@
 .article-heading {
   margin-block: var(--space-6) var(--space-8);
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
 }
 .article-meta {
   display: flex;
@@ -14,6 +15,8 @@
 .article-title {
   font-size: var(--text-display);
   line-height: 1.3;
+  text-wrap: pretty;
+  hyphens: none;
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-tight);
   overflow-wrap: anywhere;
@@ -71,6 +74,7 @@
 .toc-item > a {
   display: inline-block;
   padding-block: var(--space-1);
+  overflow-wrap: anywhere;
 }
 .toc-children {
   margin-left: var(--space-4);
@@ -80,7 +84,8 @@
 article[data-pagefind-body] {
   @apply prose prose-neutral prose-headings:font-semibold prose-img:mx-auto max-w-none;
   font-size: 1.0625rem;
-  line-height: 1.8;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
   --tw-prose-body: var(--color-text);
   --tw-prose-headings: var(--color-text-strong);
   --tw-prose-links: var(--color-accent);
@@ -112,7 +117,14 @@ article[data-pagefind-body] :is(h2, h3, h4):target {
   outline-offset: 6px;
   border-radius: var(--radius-sm);
 }
+article[data-pagefind-body] blockquote {
+  font-style: normal;
+  font-weight: var(--weight-regular);
+  padding-left: 1em;
+  border-left-width: 3px;
+}
 article[data-pagefind-body] a {
+  overflow-wrap: anywhere;
   text-underline-offset: 4px;
   text-decoration-color: var(--color-link-decoration);
 }
@@ -142,6 +154,8 @@ article[data-pagefind-body] img {
    `.prose` rules, which add backticks around inline code and quotation marks
    around blockquotes. */
 article[data-pagefind-body] code:not(pre code) {
+  white-space: normal;
+  overflow-wrap: anywhere;
   @apply rounded-md px-1.5 py-0.5 font-mono text-[0.875em];
   background: var(--color-surface-muted);
   color: var(--color-text-strong);
@@ -154,7 +168,7 @@ article[data-pagefind-body] blockquote p:last-of-type::after {
   content: none;
 }
 /* One weight of JetBrains Mono (Latin only). Browsers fetch it only on pages
-   that show code; Hangul in comments falls back to the system face. */
+   that show code; Hangul comments use the article subsets. */
 @font-face {
   font-family: "JetBrains Mono";
   font-style: normal;
@@ -167,28 +181,41 @@ article[data-pagefind-body] blockquote p:last-of-type::after {
     U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
     U+2215, U+FEFF, U+FFFD;
 }
-/* Code blocks: a hairline frame and a header row, split from the code by a
-   rule, that holds the language label and copy control. The rule is a fixed
-   background, so it stays put while long lines scroll sideways. */
+/* The toolbar belongs to the frame. Only the source can scroll sideways. */
 article[data-pagefind-body] pre,
 .copy-code-wrapper {
-  --code-header: 2.5rem;
   --code-inline: 1.25rem;
-}
-article[data-pagefind-body] pre {
+  --code-header: max(44px, 2.75rem);
+  min-width: 0;
+  max-width: 100%;
   margin-block: 1.5em;
-  padding: calc(var(--code-header) + 0.875rem) var(--code-inline) 0.875rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: linear-gradient(var(--color-border), var(--color-border)) 0
-    var(--code-header) / 100% 1px no-repeat;
-  font-size: 0.875rem;
-  line-height: 1.6;
-  tab-size: 4;
+  background-color: var(--astro-code-background);
 }
-/* Show code exactly as typed: no ++, ->, != ligatures. */
+article[data-pagefind-body] pre {
+  padding: 0.875rem var(--code-inline);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  tab-size: 4;
+  word-break: normal;
+  overflow-wrap: normal;
+  white-space: pre;
+}
+/* Reserve the toolbar during hydration without a blank bar when JS is off. */
+@media (scripting: enabled) {
+  article[data-pagefind-body] pre:not([data-copy-ready]) {
+    padding-top: calc(var(--code-header) + 0.875rem + 1px);
+  }
+}
 article[data-pagefind-body] :is(pre, code) {
+  font-family: var(--font-mono);
   font-variant-ligatures: none;
+}
+article[data-pagefind-body] pre:focus-visible {
+  outline-offset: -3px;
 }
 .comments {
   padding-top: var(--space-4);
@@ -206,40 +233,68 @@ article[data-pagefind-body] :is(pre, code) {
   font-size: var(--text-sm);
 }
 article table,
-.katex-display {
+article .katex-display {
   display: block;
   max-width: 100%;
   overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+article table :is(td, th) {
+  min-width: 5em;
+  overflow-wrap: break-word;
+}
+article .katex-display {
+  padding-block: 0.35em;
+}
+article .katex-display > .katex {
+  min-width: max-content;
+  padding-inline: 0.125em;
+}
+article .katex {
+  font-size: 1.12em;
+  word-break: normal;
+  overflow-wrap: normal;
 }
 .copy-code-wrapper {
-  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(var(--code-header), auto) auto;
+}
+article[data-pagefind-body] .copy-code-wrapper pre {
+  grid-area: 2 / 1 / 3 / -1;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius) var(--radius);
 }
 .copy-code-wrapper[data-language]::before {
   content: attr(data-language);
-  position: absolute;
-  z-index: 1;
-  top: 1px;
-  left: var(--code-inline);
+  align-self: center;
+  margin-left: var(--code-inline);
   color: var(--color-muted);
-  font-family: var(--font-sans);
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
-  line-height: var(--code-header);
-  pointer-events: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .copy-code {
-  position: absolute;
-  top: calc(1px + (var(--code-header) - 30px) / 2);
-  right: calc(var(--code-inline) - 0.625rem);
+  grid-area: 1/2;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.375rem;
-  min-height: 30px;
-  padding-inline: 0.625rem;
+  min-height: 44px;
+  padding-inline: 0.75rem;
+  margin-right: 0.25rem;
   border-radius: var(--radius-sm);
   color: var(--color-muted);
   font-family: var(--font-sans);
   font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+.copy-code:focus-visible {
+  outline-offset: -3px;
 }
 .copy-code::before {
   content: "";

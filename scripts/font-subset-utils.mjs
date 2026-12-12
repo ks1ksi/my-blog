@@ -99,53 +99,53 @@ function checksum(data) {
   return sum;
 }
 
-export function pageCharacters(html) {
-  // ASCII supports dynamic dates, counters, keyboard shortcuts and input.
-  // Keep all body text, including collapsed controls and templates. Code uses
-  // the monospace stack; math uses KaTeX's own fonts, so neither needs this face.
-  const text = [
-    Array.from({ length: 95 }, (_, i) => String.fromCodePoint(i + 32)).join(""),
-    "•–—‘’“”…↗✓−",
-  ];
-  function visit(node, inBody = false) {
-    if (
-      ["script", "style", "pre", "code", "svg", "math"].includes(node.tagName)
-    )
-      return;
-    const classes =
-      node.attrs?.find((attr) => attr.name === "class")?.value.split(/\s+/) ??
-      [];
-    if (classes.includes("katex")) return;
-    inBody ||= node.tagName === "body";
-    if (inBody && node.nodeName === "#text") text.push(node.value);
-    for (const child of node.childNodes ?? []) visit(child, inBody);
-    if (node.content) visit(node.content, inBody);
-  }
-  visit(parse(html));
-  return [...new Set(text.join(""))]
+// Keep Latin kerning pairs and punctuation in one face across the site.
+// Common Korean UI is discovered from the rendered pages, including closed
+// controls. Only the remaining glyphs need to travel on each navigation.
+const BASE_CHARACTERS =
+  Array.from({ length: 95 }, (_, i) => String.fromCodePoint(i + 32)).join("") +
+  "©·•–—‘’“”…←↑→↗✓−";
+
+function characters(text) {
+  const raw = text.join("");
+  return [...new Set(raw + raw.normalize("NFC"))]
     .filter((char) => char.codePointAt(0) >= 32)
     .sort((a, b) => a.codePointAt(0) - b.codePointAt(0))
     .join("");
 }
 
-export function headerCharacters(html) {
-  // Text of the shared site header, including its theme menu. It is the same
-  // on every page, so one subset serves the header everywhere.
-  const text = [];
-  function visit(node, inHeader = false) {
-    if (["script", "style", "svg"].includes(node.tagName)) return;
-    const classes =
-      node.attrs?.find((attr) => attr.name === "class")?.value.split(/\s+/) ??
-      [];
-    inHeader ||= node.tagName === "header" && classes.includes("site-header");
-    if (inHeader && node.nodeName === "#text") text.push(node.value);
-    for (const child of node.childNodes ?? []) visit(child, inHeader);
-  }
+export function documentCharacters(html) {
+  const shared = [BASE_CHARACTERS];
+  const content = [];
+  const visit = (node, target) => {
+    if (["script", "style", "svg", "math"].includes(node.tagName)) return;
+    if (node.tagName === "body") target = content;
+    if (target) {
+      const attrs = Object.fromEntries(
+        (node.attrs ?? []).map((attr) => [attr.name, attr.value]),
+      );
+      const classes = attrs.class?.split(/\s+/) ?? [];
+      if (classes.includes("katex")) return;
+      if (
+        classes.some((c) =>
+          ["site-header", "site-footer", "skip-link"].includes(c),
+        ) ||
+        attrs.id === "search-dialog"
+      )
+        target = shared;
+      if (node.nodeName === "#text") target.push(node.value);
+      if (attrs.placeholder) target.push(attrs.placeholder);
+      if (attrs.alt) target.push(attrs.alt);
+    }
+    for (const child of node.childNodes ?? []) visit(child, target);
+    if (node.content) visit(node.content, target);
+  };
   visit(parse(html));
-  return [...new Set(text.join(""))]
-    .filter((char) => char.codePointAt(0) > 32)
-    .sort((a, b) => a.codePointAt(0) - b.codePointAt(0))
-    .join("");
+  return { shared: characters(shared), content: characters(content) };
+}
+
+export function pageOnlyCharacters(content, shared) {
+  return [...content].filter((char) => !shared.has(char)).join("");
 }
 
 export function unicodeRange(characters) {
@@ -171,11 +171,31 @@ export function subsetMarkup(href, characters) {
     .split("/")
     .pop()
     .replace(/\.woff2$/, "")}`;
-  return `<link rel="preload" as="font" type="font/woff2" href="${href}" crossorigin><style data-page-font="${family}">@font-face{font-family:"${family}";font-style:normal;font-weight:45 920;font-display:swap;src:url("${href}") format("woff2");unicode-range:${unicodeRange(characters)}}</style><style data-page-font-stack>:root{--font-sans:"${family}","Pretendard Variable","Pretendard",ui-sans-serif,system-ui,sans-serif,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji"}</style>`;
+  return `<style data-page-font="${family}">@font-face{font-family:"${family}";font-style:normal;font-weight:45 920;font-display:swap;src:url("${href}") format("woff2");unicode-range:${unicodeRange(characters)}}</style><style data-page-font-stack>:root{--font-page:"${family}"}</style>`;
 }
 
 export function uiFontMarkup(href, characters) {
   // Byte-identical on every page: client navigation keeps this element and
   // its decoded face, so the header never switches to the next page's subset.
-  return `<link rel="preload" as="font" type="font/woff2" href="${href}" crossorigin><style data-ui-font="${UI_FAMILY}">@font-face{font-family:"${UI_FAMILY}";font-style:normal;font-weight:45 920;font-display:swap;src:url("${href}") format("woff2");unicode-range:${unicodeRange(characters)}}</style>`;
+  return `<style data-ui-font="${UI_FAMILY}">@font-face{font-family:"${UI_FAMILY}";font-style:normal;font-weight:45 920;font-display:swap;src:url("${href}") format("woff2");unicode-range:${unicodeRange(characters)}}</style>`;
+}
+
+export function addFontMarkup(html, uiHref, uiMarkup, href, chars) {
+  // Let the preload scanner start both requests before reading inline CSS.
+  const viewport = /<meta name="viewport"[^>]*>/;
+  if (!viewport.test(html))
+    throw new Error("Missing viewport for font preload");
+  const preloads = [uiHref, href]
+    .filter(Boolean)
+    .map(
+      (url) =>
+        `<link rel="preload" as="font" type="font/woff2" href="${url}" crossorigin>`,
+    )
+    .join("");
+  return html
+    .replace(viewport, (match) => match + preloads)
+    .replace(
+      "</head>",
+      () => uiMarkup + (href ? subsetMarkup(href, chars) : "") + "</head>",
+    );
 }

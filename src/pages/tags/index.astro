@@ -6,13 +6,13 @@ import { createBreadcrumbJsonLd, getCanonicalUrl } from "@lib/seo";
 
 const tags = await getTagsWithPosts();
 const jsonLd = createBreadcrumbJsonLd([
-  { name: "Home", url: getCanonicalUrl("/") },
-  { name: "Tags", url: getCanonicalUrl(Astro.url.pathname) },
+  { name: "홈", url: getCanonicalUrl("/") },
+  { name: "태그", url: getCanonicalUrl(Astro.url.pathname) },
 ]);
 ---
 
 <Layout
-  title="Tags"
+  title="태그"
   description="Seungil Kim 블로그의 글을 태그별로 탐색할 수 있는 색인 페이지."
   noindex
   jsonLd={jsonLd}

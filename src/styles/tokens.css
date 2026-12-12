@@ -1,29 +1,32 @@
 @theme {
   --font-sans:
-    "Pretendard Variable", "Pretendard", ui-sans-serif, system-ui, sans-serif,
+    "Seungil Sans UI", var(--font-page, "Seungil Sans"), "Pretendard Variable",
+    system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
   --font-mono:
-    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-    "Liberation Mono", monospace;
+    "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Seungil Sans UI", var(--font-page, "Seungil Sans"),
+    "Pretendard Variable", ui-monospace, monospace;
 }
 
 /* Roles stay the same across themes; component styles use these tokens. */
 :root {
-  --color-bg: #ffffff;
-  --color-header-bg: #ffffff;
+  --color-bg: #fdfdfb;
+  --color-header-bg: #fdfdfb;
   --color-surface: #ffffff;
-  --color-surface-muted: #f4f4f5;
-  --color-text: #3f3f46;
-  --color-text-strong: #18181b;
-  --color-muted: #6b6b74;
-  --color-border: #e4e4e7;
-  --color-border-strong: #85858e;
-  --color-accent: #284b7a;
-  --color-accent-subtle: #f1f4f9;
-  --color-accent-active: #ebf0f7;
-  --color-visited: #52525b;
-  --color-link-decoration: #a1a1aa;
-  --color-focus: #284b7a;
+  --color-brand: #11745f;
+  --color-surface-muted: #f1f5f3;
+  --color-text: #354245;
+  --color-text-strong: #152527;
+  --color-muted: #5d6d6d;
+  --color-border: #dce5e2;
+  --color-border-strong: #788784;
+  --color-accent: #096c5c;
+  --color-accent-subtle: #edf7f3;
+  --color-accent-active: #e2f1eb;
+  --color-visited: #53666a;
+  --color-link-decoration: #94b7ad;
+  --color-focus: #096c5c;
   --color-overlay: rgb(9 9 11 / 0.55);
   /* Shape: small controls, panels, dialogs. */
   --radius-sm: 6px;
@@ -37,11 +40,12 @@
   --text-lg: 1.125rem;
   --text-xl: 1.25rem;
   --text-2xl: 1.5rem;
-  --text-display: clamp(1.875rem, 4vw, 2.5rem);
-  --text-hero: clamp(2.25rem, 5vw, 3rem);
+  --text-display: clamp(1.8rem, 1.36rem + 1.8vw, 2.625rem);
+  --text-hero: clamp(2.375rem, 1.8rem + 2.4vw, 3.5rem);
   --weight-regular: 400;
   --weight-medium: 500;
-  --weight-bold: 650;
+  --weight-bold: 680;
+  --header-height: 4.5rem;
   --tracking-tight: -0.025em;
   --tracking-display: -0.04em;
   --space-1: 0.25rem;
@@ -53,11 +57,11 @@
   --space-12: 3rem;
   --space-16: 4rem;
   --astro-code-foreground: #24292f;
-  --astro-code-background: #f4f4f5;
+  --astro-code-background: #f4f7f6;
   --astro-code-token-comment: #57606a;
   --astro-code-token-keyword: #cf222e;
   --astro-code-token-string: #0a3069;
-  --astro-code-token-function: #8250df;
+  --astro-code-token-function: #7041bd;
   --astro-code-token-constant: #0550ae;
   --astro-code-token-parameter: #953800;
   --astro-code-token-string-expression: #0a3069;
@@ -65,25 +69,26 @@
   --astro-code-token-link: #0a3069;
 }
 .dark {
-  --color-bg: #0f0f10;
-  --color-header-bg: #0f0f10;
-  --color-surface: #18181b;
-  --color-surface-muted: #1c1c1f;
-  --color-text: #d4d4d8;
-  --color-text-strong: #fafafa;
-  --color-muted: #a1a1aa;
-  --color-border: #27272a;
-  --color-border-strong: #7c7c85;
-  --color-accent: #9dbbe3;
-  --color-accent-subtle: #17202c;
-  --color-accent-active: #1f2b3b;
-  --color-visited: #a1a1aa;
-  --color-link-decoration: #52525b;
-  --color-focus: #9dbbe3;
+  --color-bg: #10191c;
+  --color-brand: #7ddabd;
+  --color-header-bg: #10191c;
+  --color-surface: #172529;
+  --color-surface-muted: #19272b;
+  --color-text: #d4e1e0;
+  --color-text-strong: #f1f8f6;
+  --color-muted: #a3b7b5;
+  --color-border: #2a393c;
+  --color-border-strong: #758985;
+  --color-accent: #7ddabd;
+  --color-accent-subtle: #182f30;
+  --color-accent-active: #203a39;
+  --color-visited: #a3b7b5;
+  --color-link-decoration: #527670;
+  --color-focus: #7ddabd;
   --color-overlay: rgb(0 0 0 / 0.7);
   --astro-code-foreground: #e6edf3;
-  --astro-code-background: #1c1c1f;
-  --astro-code-token-comment: #8b949e;
+  --astro-code-background: #19272b;
+  --astro-code-token-comment: #9caeb5;
   --astro-code-token-keyword: #ff7b72;
   --astro-code-token-string: #a5d6ff;
   --astro-code-token-function: #d2a8ff;

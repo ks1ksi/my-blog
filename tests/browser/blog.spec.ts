@@ -2,7 +2,7 @@ import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const ARTICLE = "/blog/ostep-33-event-based-concurrency/";
-const SEARCH_STYLES = /\/_astro\/ui\.[^/]+\.css(?:\?.*)?$/;
+const SEARCH_STYLES = /\/_astro\/search-fonts\.[^/]+\.css(?:\?.*)?$/;
 
 async function openSearch(page: Page, query?: string) {
   await page.locator("#magnifying-glass").click();
@@ -11,29 +11,26 @@ async function openSearch(page: Page, query?: string) {
   await expect(input).toBeFocused();
   if (query) {
     await input.fill(query);
-    await expect(
-      page.locator(".pagefind-ui__result-link").first(),
-    ).toBeVisible();
+    await expect(page.locator(".search-result").first()).toBeVisible();
   }
   return input;
 }
 
 async function assertSearchStyles(page: Page) {
-  for (const id of ["pagefind-ui-styles", "search-font-styles"]) {
-    await expect
-      .poll(() =>
-        page
-          .locator(`#${id}`)
-          .evaluate(
-            (node) =>
-              node instanceof HTMLLinkElement &&
-              node.isConnected &&
-              Boolean(node.sheet),
-          ),
-      )
-      .toBe(true);
-  }
-  await expect(page.locator("#pagefind-ui-overrides")).toHaveCount(1);
+  await expect
+    .poll(() =>
+      page
+        .locator("#search-font-styles")
+        .evaluate(
+          (node) =>
+            node instanceof HTMLLinkElement &&
+            node.isConnected &&
+            Boolean(node.sheet),
+        ),
+    )
+    .toBe(true);
+  await expect(page.locator("#search")).toHaveCSS("display", "flex");
+  await expect(page.locator(".search-drawer")).toHaveCSS("overflow-y", "auto");
 }
 
 async function audit(page: Page, testInfo: TestInfo, name: string) {
@@ -124,7 +121,7 @@ test("search survives result navigation and back/forward without losing its CSS"
     ).__navigationSentinel = true;
   });
   await openSearch(page, "OSTEP");
-  const result = page.locator(".pagefind-ui__result-link").first();
+  const result = page.locator(".search-result").first();
   const target = new URL((await result.getAttribute("href"))!, page.url())
     .pathname;
   await result.click();
@@ -149,6 +146,43 @@ test("search survives result navigation and back/forward without losing its CSS"
   await expect(page).toHaveURL((url) => url.pathname === target);
   await openSearch(page, "OSTEP");
   await assertSearchStyles(page);
+});
+
+test("a search opened during a slow page change stays modal and keeps its query", async ({
+  page,
+}) => {
+  // Exercise Astro's non-atomic DOM transfer on older mobile browsers too.
+  await page.addInitScript(() => {
+    Object.defineProperty(Element.prototype, "moveBefore", {
+      value: undefined,
+      configurable: true,
+    });
+  });
+  await page.goto(ARTICLE);
+  let release!: () => void;
+  const hold = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/blog/", async (route) => {
+    await hold;
+    await route.continue();
+  });
+  const loading = page.waitForRequest("**/blog/");
+  await page.locator('nav a[href="/blog/"]').click();
+  await loading;
+  try {
+    await openSearch(page, "운영체제");
+  } finally {
+    release();
+  }
+  await expect(page.locator(".archive-years")).toBeAttached();
+  const input = page.locator("#search input");
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue("운영체제");
+  await expect(page.locator("#search-dialog:modal")).toBeVisible();
+  await assertSearchStyles(page);
+  await input.fill("OSTEP");
+  await expect(page.locator(".search-result").first()).toContainText("OSTEP");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#magnifying-glass")).toBeFocused();
 });
 
 test("loads fallback glyphs only when search introduces text outside the page subset", async ({
@@ -201,7 +235,7 @@ test("failed search stylesheet exposes a retry and recovers", async ({
   const input = page.locator("#search input[type='text']");
   await expect(input).toBeFocused();
   await input.fill("OSTEP");
-  await expect(page.locator(".pagefind-ui__result-link").first()).toBeVisible();
+  await expect(page.locator(".search-result").first()).toBeVisible();
   await assertSearchStyles(page);
   expect(errors).toEqual([]);
 });
@@ -529,11 +563,11 @@ test("dark article, theme picker, and populated search pass automated accessibil
   for (const text of await page
     .locator("article li > p, .post-navigation a > span:not(.eyebrow)")
     .all()) {
-    await expect(text).toHaveCSS("color", "rgb(212, 212, 216)");
+    await expect(text).toHaveCSS("color", "rgb(212, 225, 224)");
   }
   await expect(page.locator(".footer-inner > p")).toHaveCSS(
     "color",
-    "rgb(161, 161, 170)",
+    "rgb(163, 183, 181)",
   );
   await audit(page, testInfo, "dark-article");
   await page.locator("#theme-toggle").click();

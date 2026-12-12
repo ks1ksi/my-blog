@@ -3,7 +3,7 @@ import { markSvg } from "@lib/brand";
 import { pngResponse, renderSvgPng } from "@lib/og";
 
 // iOS rounds the corners itself, so the square fills the whole icon.
-const svg = markSvg({ background: "#18181b", foreground: "#fafafa" }).replace(
+const svg = markSvg({ background: "#11745f", foreground: "#fdfdfb" }).replace(
   'rx="22"',
   'rx="0"',
 );

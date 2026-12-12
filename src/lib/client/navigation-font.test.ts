@@ -25,7 +25,10 @@ beforeEach(async () => {
   vi.stubGlobal(
     "FontFace",
     class {
-      load = load;
+      load = async () => {
+        await load();
+        return this;
+      };
     },
   );
   load.mockReset();
@@ -95,11 +98,38 @@ it("retains normal CSS loading when preparation fails or times out", async () =>
   load.mockReturnValue(new Promise(() => {}));
   const stalled = nextPage();
   const pending = prepareNavigationFont(stalled, new AbortController().signal);
-  await vi.advanceTimersByTimeAsync(2000);
+  await vi.advanceTimersByTimeAsync(600);
   await pending;
   commitNavigationFont(stalled);
   expect(add).not.toHaveBeenCalled();
   expect(stalled.querySelector("[data-page-font]")?.textContent).toContain(
+    "@font-face",
+  );
+});
+
+it("falls back to CSS when variable-font construction or registration fails", async () => {
+  const next = nextPage();
+  load.mockResolvedValue(undefined);
+  add.mockImplementationOnce(() => {
+    throw new TypeError("Unavailable");
+  });
+  await prepareNavigationFont(next, new AbortController().signal);
+  commitNavigationFont(next);
+  expect(next.querySelector("[data-page-font]")?.textContent).toContain(
+    "@font-face",
+  );
+  vi.stubGlobal(
+    "FontFace",
+    class {
+      constructor() {
+        throw new SyntaxError("Unsupported");
+      }
+    },
+  );
+  await prepareNavigationFont(next, new AbortController().signal);
+  commitNavigationFont(next);
+  expect(add).toHaveBeenCalledTimes(1);
+  expect(next.querySelector("[data-page-font]")?.textContent).toContain(
     "@font-face",
   );
 });

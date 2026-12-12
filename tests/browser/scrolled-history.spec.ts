@@ -1,3 +1,4 @@
+import { openScrollableArchive } from "./archive";
 import { expect, test } from "@playwright/test";
 
 type Frame = { y: number; height: number; fontReady: boolean };
@@ -16,8 +17,7 @@ test("scrolled Back is stable from its first frame", async ({ page }) => {
     await new Promise((resolve) => setTimeout(resolve, 150));
     await route.continue();
   });
-  await page.goto("/blog/");
-  await page.locator('[data-year-state-bound="true"]').first().waitFor();
+  await openScrollableArchive(page);
   await page.evaluate(async () => {
     await document.fonts.ready;
     window.scrollTo(0, 1200);
@@ -44,9 +44,9 @@ test("scrolled Back is stable from its first frame", async ({ page }) => {
           frames.push({
             y: scrollY,
             height: document.body.scrollHeight,
-            fontReady: document.fonts.check(
-              `16px ${JSON.stringify(family)}`,
-              "A",
+            fontReady: [...document.fonts].some(
+              (face) =>
+                face.family.includes(family) && face.status === "loaded",
             ),
           });
         // Check at the swap itself, before native View Transitions can capture

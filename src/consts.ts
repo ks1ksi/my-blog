@@ -17,7 +17,7 @@ export const HOME: Metadata = {
 };
 
 export const BLOG: Metadata = {
-  TITLE: "Blog",
+  TITLE: "모든 글",
   DESCRIPTION:
     "Seungil Kim의 소프트웨어 엔지니어링, 알고리즘 문제 풀이, CS, 커리어 관련 글 목록.",
 };

@@ -81,7 +81,7 @@ describe("Pagefind engine readiness", () => {
     expect(api.filters).toHaveBeenCalledOnce();
   });
 
-  it("finishes async reset and UI disposal before any new readiness check", async () => {
+  it("finishes one async reset before any new readiness check", async () => {
     let active = false;
     const completions: (() => void)[] = [];
     const api = {
@@ -101,20 +101,15 @@ describe("Pagefind engine readiness", () => {
     };
     const load = createPagefindEngineLoader(async () => api);
     await load();
-    // Model Svelte's onDestroy hook: it calls destroy but does not await it.
-    const dispose = vi.fn(() => {
-      void api.destroy();
-    });
-    const resetting = load.reset(dispose);
+    const resetting = load.reset();
+    expect(load.reset()).toBe(resetting);
     const next = load();
     await vi.waitFor(() => expect(completions).toHaveLength(1));
     expect(api.filters).toHaveBeenCalledOnce();
-    expect(dispose).not.toHaveBeenCalled();
     completions[0]();
     await resetting;
     expect(await next).toBe(api);
-    expect(dispose).toHaveBeenCalledOnce();
-    expect(completions).toHaveLength(1); // The UI hook had no live engine to reset.
+    expect(completions).toHaveLength(1);
     expect(active).toBe(true);
     expect(api.filters).toHaveBeenCalledTimes(2);
   });

@@ -11,6 +11,8 @@ const themes = [
   id="theme-toggle"
   class="theme-control"
   type="button"
+  tabindex="0"
+  aria-controls="theme-picker"
   popovertarget="theme-picker"
   aria-label="테마 변경"
   title="테마 변경"
@@ -28,6 +30,7 @@ const themes = [
   {themes.map(({ value, label }) => (
     <button
       type="button"
+      tabindex="0"
       data-theme-value={value}
       aria-pressed={value === "system"}
     >

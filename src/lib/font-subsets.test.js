@@ -3,8 +3,9 @@ import { readFileSync } from "node:fs";
 import fontverter from "fontverter";
 import subsetFont from "subset-font";
 import {
-  headerCharacters,
-  pageCharacters,
+  addFontMarkup,
+  documentCharacters,
+  pageOnlyCharacters,
   renameFont,
   subsetMarkup,
   uiFontMarkup,
@@ -44,53 +45,53 @@ function names(font) {
   return result;
 }
 
-describe("page font character coverage", () => {
-  it("includes body text, entities, collapsed controls and template content", () => {
-    const chars = pageCharacters(
-      '<html><head><title>無</title></head><body><p>회고 &amp; 한글 😀</p><details><summary>목차</summary>숨김</details><template>댓글</template><script>私</script><style>密</style><pre>字</pre><code>例</code><span class="katex">數</span></body></html>',
+describe("font coverage and delivery", () => {
+  it("covers Korean code, alt text, templates and collapsed content", () => {
+    const { content, shared } = documentCharacters(
+      '<html><head><title>無</title></head><body><p>회고 &amp; 한글 😀</p><details><summary>목차</summary>숨김</details><template>댓글</template><script>私</script><style>密</style><pre>각</pre><code>륨</code><img alt="구름"><span class="katex">數</span></body></html>',
     );
-    for (const char of "회고&한글😀목차숨김댓글0AZaz•−")
-      expect(chars).toContain(char);
-    for (const char of "無私密字例數") expect(chars).not.toContain(char);
-    expect(new Set(chars).size).toBe([...chars].length);
+    for (const char of "회고&한글😀목차숨김댓글각륨구름")
+      expect(content).toContain(char);
+    for (const char of "無私密數") expect(content).not.toContain(char);
+    for (const char of "0AZaz•− ") expect(shared).toContain(char);
+    expect(new Set(content).size).toBe([...content].length);
+  });
+
+  it("shares header, footer, search and Latin glyphs but keeps page Korean separate", () => {
+    const { shared, content } = documentCharacters(
+      '<body><header class="site-header"><a>k. Seungil Kim</a><nav><a>글</a><a>태그</a><svg><title>숨</title></svg></nav><div popover><span>다크 모드</span></div></header><main>본문 글 A</main><footer class="site-footer">위로</footer><dialog id="search-dialog"><input placeholder="검색"></dialog></body>',
+    );
+    for (const char of "k.SeungilKim글태그다크모드위로검색")
+      expect(shared).toContain(char);
+    for (const char of "숨본문") expect(shared).not.toContain(char);
+    expect(pageOnlyCharacters(content, new Set(shared))).toBe("문본");
   });
 
   it("compacts ranges without claiming missing characters", () => {
     expect(unicodeRange("caa😀bdg")).toBe("U+61-64,U+67,U+1f600");
   });
 
-  it("keeps swap behavior, original fallbacks and all design weights", () => {
-    const markup = subsetMarkup("/_astro/example.woff2", "가나다");
-    expect(markup).toContain('as="font"');
-    expect(markup).toContain("crossorigin");
-    expect(markup).toContain("font-weight:45 920");
-    expect(markup).toContain("font-display:swap");
-    expect(markup).toContain('"Seungil Sans example","Pretendard Variable"');
-    expect(markup).toContain('data-page-font="Seungil Sans example"');
-    expect(markup).toContain("</style><style data-page-font-stack>:root");
-    expect(markup).toContain("unicode-range:U+ac00,U+b098,U+b2e4");
-  });
-});
-
-describe("shared header font", () => {
-  it("covers only the site header, including its theme menu", () => {
-    const chars = headerCharacters(
-      '<html><body><header class="site-header"><a>k. Seungil Kim</a><nav><a>글</a><a>태그</a><svg><title>숨</title></svg></nav><div popover><span>다크 모드</span></div></header><main>본문</main></body></html>',
+  it("preloads each face before inline styles and keeps the shared declaration stable", () => {
+    const html =
+      '<head><meta name="viewport" content="width=device-width"><style>body{color:red}</style></head>';
+    const ui = uiFontMarkup("/ui.woff2", "글태그");
+    for (const path of ["/a.woff2", "/b.woff2"]) {
+      const markup = addFontMarkup(html, "/ui.woff2", ui, path, "가나다");
+      expect(markup).toContain(ui);
+      expect(markup.match(/as="font"/g)).toHaveLength(2);
+      expect(markup.match(/crossorigin/g)).toHaveLength(2);
+      expect(markup.indexOf(path)).toBeLessThan(markup.indexOf("<style>"));
+      expect(markup.match(/font-weight:45 920/g)).toHaveLength(2);
+      expect(markup.match(/font-display:swap/g)).toHaveLength(2);
+      expect(markup).toContain("unicode-range:U+ac00,U+b098,U+b2e4");
+      expect(markup).toContain("unicode-range:U+adf8,U+ae00,U+d0dc}");
+    }
+    const onlyShared = addFontMarkup(html, "/ui.woff2", ui, undefined, "");
+    expect(onlyShared.match(/as="font"/g)).toHaveLength(1);
+    expect(onlyShared).not.toContain("data-page-font");
+    expect(subsetMarkup("/_astro/example.woff2", "한글")).toContain(
+      '--font-page:"Seungil Sans example"',
     );
-    for (const char of "k.SeungilKim글태그다크모드")
-      expect(chars).toContain(char);
-    for (const char of "숨본문 ") expect(chars).not.toContain(char);
-  });
-
-  it("is identical on every page so navigation keeps the decoded face", () => {
-    const markup = uiFontMarkup("/_astro/ui.woff2", "글태그");
-    expect(markup).toBe(uiFontMarkup("/_astro/ui.woff2", "글태그"));
-    expect(markup).toContain('data-ui-font="Seungil Sans UI"');
-    expect(markup).toContain('font-family:"Seungil Sans UI"');
-    expect(markup).toContain("font-weight:45 920");
-    expect(markup).toContain("font-display:swap");
-    expect(markup).toContain("crossorigin");
-    expect(markup).toContain("unicode-range:U+adf8,U+ae00,U+d0dc}");
   });
 });
 

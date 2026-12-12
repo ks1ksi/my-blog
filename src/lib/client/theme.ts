@@ -30,6 +30,11 @@ function syncGiscusTheme() {
 
 function applyTheme(dark: boolean, target: Document = document) {
   target.documentElement.classList.toggle("dark", dark);
+  const color = target.querySelector<HTMLMetaElement>(
+    'meta[name="theme-color"]',
+  );
+  const content = color?.dataset[dark ? "dark" : "light"];
+  if (color && content) color.content = content;
   if (target === document) syncGiscusTheme();
 }
 
@@ -45,6 +50,58 @@ function updateThemeControl(target: Document = document) {
   }
 }
 
+function closeThemePicker() {
+  const picker = document.getElementById("theme-picker");
+  if (!picker) return;
+  if (typeof picker.hidePopover === "function") picker.hidePopover();
+  else {
+    picker.removeAttribute("data-expanded");
+    document
+      .getElementById("theme-toggle")
+      ?.setAttribute("aria-expanded", "false");
+  }
+}
+
+// Older embedded browsers treat popover and popovertarget as inert attributes.
+export function registerThemeControls() {
+  window.addEventListener("storage", (event) => {
+    if (event.key === THEME_STORAGE_KEY || event.key === null)
+      initializeTheme();
+  });
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  media.addEventListener?.("change", handleSystemThemeChange);
+
+  if (typeof HTMLElement.prototype.showPopover === "function") return;
+  const dismissOutside = (event: Event) => {
+    if (
+      event.target instanceof Element &&
+      !event.target.closest("#theme-picker, #theme-toggle")
+    ) {
+      closeThemePicker();
+    }
+  };
+  document.addEventListener("focusin", dismissOutside);
+  document.addEventListener("click", (event) => {
+    const toggle =
+      event.target instanceof Element && event.target.closest("#theme-toggle");
+    const picker = document.getElementById("theme-picker");
+    if (toggle && picker) {
+      const expanded = picker.toggleAttribute("data-expanded");
+      toggle.setAttribute("aria-expanded", String(expanded));
+      if (expanded) picker.querySelector("button")?.focus();
+    } else dismissOutside(event);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (
+      event.key === "Escape" &&
+      document.querySelector("#theme-picker[data-expanded]")
+    ) {
+      closeThemePicker();
+      document.getElementById("theme-toggle")?.focus();
+    }
+  });
+}
+
 export function initializeTheme() {
   prepareTheme(document);
 }
@@ -52,6 +109,16 @@ export function initializeTheme() {
 export function prepareTheme(target: Document) {
   applyTheme(shouldUseDarkTheme(), target);
   updateThemeControl(target);
+  const picker = target.getElementById("theme-picker");
+  if (picker && typeof picker.showPopover !== "function") {
+    picker.removeAttribute("popover");
+    target
+      .getElementById("theme-toggle")
+      ?.setAttribute(
+        "aria-expanded",
+        String(picker.hasAttribute("data-expanded")),
+      );
+  }
 }
 
 export function selectTheme(button: HTMLButtonElement) {
@@ -61,7 +128,7 @@ export function selectTheme(button: HTMLButtonElement) {
   writePreference("local", THEME_STORAGE_KEY, theme);
   applyTheme(shouldUseDarkTheme(theme));
   updateThemeControl();
-  document.querySelector<HTMLElement>("#theme-picker")?.hidePopover();
+  closeThemePicker();
   document.querySelector<HTMLButtonElement>("#theme-toggle")?.focus();
 }
 

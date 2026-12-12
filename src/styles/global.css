@@ -1,4 +1,10 @@
-@import "tailwindcss";
+/* Do not scan 280+ posts or syntax examples for utility classes. */
+@import "tailwindcss" source(none);
+@source "../components";
+@source "../layouts";
+@source "../pages";
+@source "../lib/client";
+@source "../content/blog/**/*.mdx";
 @import "./tokens.css";
 @import "./base.css";
 @import "./layout.css";

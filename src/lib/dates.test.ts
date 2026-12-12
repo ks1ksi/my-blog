@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatLongDate, getSiteYear } from "./dates";
+import {
+  formatDate,
+  formatLongDate,
+  formatShortDate,
+  getSiteYear,
+} from "./dates";
 import { cardSummary, readingTime } from "./utils";
 
 describe("Korean site dates", () => {
   it("uses the same KST date and year across UTC year boundaries", () => {
     const newYear = new Date("2025-12-31T15:00:00.000Z");
+    expect(formatShortDate(newYear)).toBe("2026.01.01");
     expect(getSiteYear(newYear)).toBe("2026");
     expect(formatDate(newYear)).toBe("2026년 1월 1일");
     expect(formatLongDate(newYear)).toBe("2026년 1월 1일");

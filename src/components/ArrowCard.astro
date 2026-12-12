@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from "astro:content";
-import { cardSummary, formatDate } from "@lib/utils";
+import { cardSummary } from "@lib/utils";
+import { formatShortDate } from "@lib/dates";
 type Props = { entry: CollectionEntry<"blog">; heading?: "h2" | "h3" };
 const { entry, heading: Heading = "h2" } = Astro.props;
 const tags = entry.data.tags ?? [];
@@ -14,9 +15,8 @@ const tags = entry.data.tags ?? [];
   </Heading>
   <div class="post-card-meta">
     <time datetime={entry.data.date.toISOString()}>
-      {formatDate(entry.data.date)}
+      {formatShortDate(entry.data.date)}
     </time>
-    {tags.length > 0 && <span aria-hidden="true">·</span>}
     {tags.map((tag) => (
       <a href={`/tags/${tag}/`} class="post-tag">
         #{tag}

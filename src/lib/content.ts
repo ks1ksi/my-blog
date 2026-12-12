@@ -15,7 +15,13 @@ export type TagWithPosts = {
 };
 
 function sortPostsByDate(posts: BlogPost[]) {
-  return posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+  // Glob order depends on the filesystem. Same-day posts must keep their
+  // neighbors and feed order across macOS, Linux, and incremental builds.
+  return posts.sort(
+    (a, b) =>
+      b.data.date.valueOf() - a.data.date.valueOf() ||
+      a.id.localeCompare(b.id, "ko-KR", { numeric: true }),
+  );
 }
 
 export async function getPublishedPosts() {

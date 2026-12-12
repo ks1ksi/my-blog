@@ -12,14 +12,14 @@ export function enhanceCodeBlocks() {
     if (language && language !== "plaintext")
       wrapper.dataset.language = language;
     codeBlock.parentNode?.insertBefore(wrapper, codeBlock);
-    wrapper.appendChild(codeBlock);
+    codeBlock.tabIndex = 0;
 
     const copyButton = document.createElement("button");
     copyButton.type = "button";
     copyButton.className = "copy-code";
     copyButton.setAttribute("aria-label", "코드 복사");
     copyButton.textContent = "복사";
-    codeBlock.appendChild(copyButton);
+    wrapper.append(copyButton, codeBlock);
 
     const status = document.createElement("span");
     status.className = "copy-code-status sr-only";
@@ -30,18 +30,18 @@ export function enhanceCodeBlocks() {
 }
 
 export async function copyCode(copyButton: HTMLButtonElement) {
-  const codeBlock = copyButton.closest("pre");
+  const wrapper = copyButton.closest(".copy-code-wrapper");
+  const codeBlock = wrapper?.querySelector("pre");
   if (!codeBlock || pendingCopies.has(copyButton)) return;
 
   pendingCopies.add(copyButton);
   window.clearTimeout(resetTimers.get(copyButton));
-  const status = codeBlock.parentElement?.querySelector(".copy-code-status");
+  const status = wrapper?.querySelector(".copy-code-status");
   if (status) status.textContent = "";
-  const clone = codeBlock.cloneNode(true) as HTMLElement;
-  clone.querySelector(".copy-code")?.remove();
-
+  // Shiki leaves a final line break. Keep indentation and intentional spaces.
+  const source = (codeBlock.textContent ?? "").replace(/\r?\n$/, "");
   try {
-    await navigator.clipboard.writeText((clone.textContent ?? "").trimEnd());
+    await navigator.clipboard.writeText(source);
     if (!copyButton.isConnected) return;
     copyButton.textContent = "복사됨";
     copyButton.setAttribute("aria-label", "코드 복사됨");
@@ -59,7 +59,7 @@ export async function copyCode(copyButton: HTMLButtonElement) {
   } catch {
     if (!copyButton.isConnected) return;
     copyButton.textContent = "복사 실패 · 다시 시도";
-    copyButton.setAttribute("aria-label", "코드 복사 실패. 다시 시도");
+    copyButton.setAttribute("aria-label", "코드 복사 실패 · 다시 시도");
     if (status) {
       status.textContent =
         "복사하지 못했습니다. 다시 시도하거나 코드를 직접 선택해 복사하세요";

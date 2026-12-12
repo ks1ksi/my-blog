@@ -36,7 +36,7 @@ for (const [page, path] of [
         "npx",
         [
           "--yes",
-          "lighthouse@13.5.0",
+          "lighthouse@13.8.0",
           new URL(path, origin).href,
           "--chrome-flags=--headless --no-sandbox",
           "--quiet",

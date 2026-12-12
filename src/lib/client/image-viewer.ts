@@ -1,0 +1,151 @@
+import { cycleDialogFocus } from "./dialog";
+
+export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
+  const article = root
+    .closest("main")
+    ?.querySelector("article[data-pagefind-body]");
+  const dialog = root.querySelector("dialog");
+  if (!article || !dialog || typeof dialog.showModal !== "function") return;
+
+  const frame = dialog.querySelector<HTMLElement>(".viewer-frame")!;
+  const caption = dialog.querySelector<HTMLElement>(".viewer-caption")!;
+  const feedback = dialog.querySelector<HTMLElement>(".viewer-feedback")!;
+  const zoom = dialog.querySelector<HTMLButtonElement>("[data-zoom]")!;
+  const close = dialog.querySelector<HTMLButtonElement>("[data-close]")!;
+  const template = dialog.querySelector("template")!;
+  const original = template.content
+    .querySelector("a")!
+    .cloneNode(true) as HTMLAnchorElement;
+  const options = { signal };
+  let opener: HTMLButtonElement | undefined;
+  let fullImage: HTMLImageElement | undefined;
+
+  const setZoom = (zoomed: boolean, x = 0.5, y = 0.5) => {
+    frame.toggleAttribute("data-zoomed", zoomed);
+    zoom.textContent = zoomed ? "화면 맞춤" : "원본 크기";
+    frame.scrollTo(
+      zoomed ? x * frame.scrollWidth - frame.clientWidth / 2 : 0,
+      zoomed ? y * frame.scrollHeight - frame.clientHeight / 2 : 0,
+    );
+  };
+
+  const resize = () => {
+    const fits =
+      !fullImage?.naturalWidth ||
+      (fullImage.naturalWidth <= frame.clientWidth &&
+        fullImage.naturalHeight <= frame.clientHeight);
+    zoom.hidden = fits;
+    frame.toggleAttribute("data-zoomable", !fits);
+    if (fits) setZoom(false);
+  };
+
+  const show = (button: HTMLButtonElement, source: HTMLImageElement) => {
+    if (dialog.open) return;
+    opener = button;
+    original.href = source.src;
+    template.after(original);
+    caption.textContent = source.alt;
+    feedback.textContent = "원본을 불러오는 중…";
+    const photo = new Image();
+    fullImage = photo;
+    photo.alt = source.alt;
+    photo.decoding = "async";
+    // Keep the already-decoded responsive preview visible on slow networks.
+    if (source.currentSrc && source.complete && source.naturalWidth) {
+      const preview = new Image();
+      preview.alt = source.alt;
+      preview.src = source.currentSrc;
+      frame.replaceChildren(preview);
+    }
+    dialog.showModal();
+    close.focus({ preventScroll: true });
+    setZoom(false);
+    resize();
+    photo.onload = () => {
+      if (photo !== fullImage || !dialog.open) return;
+      feedback.textContent = "";
+      frame.replaceChildren(photo);
+      resize();
+    };
+    photo.onerror = () => {
+      if (photo !== fullImage || !dialog.open) return;
+      feedback.textContent =
+        "원본을 불러오지 못했습니다. 새 탭에서 다시 열어 보세요.";
+    };
+    photo.src = source.src;
+  };
+
+  for (const image of article.querySelectorAll<HTMLImageElement>("img[src]")) {
+    if (image.closest("a, button:not(.image-trigger), picture") || !image.alt)
+      continue;
+    const button =
+      image.closest<HTMLButtonElement>(".image-trigger") ??
+      document.createElement("button");
+    if (!button.isConnected) {
+      button.className = "image-trigger";
+      button.type = "button";
+      button.tabIndex = 0;
+      button.setAttribute("aria-haspopup", "dialog");
+      button.setAttribute("aria-label", `${image.alt} 확대`);
+      image.replaceWith(button);
+      button.append(image);
+    }
+    button.addEventListener("click", () => show(button, image), options);
+  }
+
+  const clear = () => {
+    if (fullImage) {
+      fullImage.onload = fullImage.onerror = null;
+      fullImage = undefined;
+    }
+    frame.replaceChildren();
+    original.remove();
+    feedback.textContent = caption.textContent = "";
+  };
+  signal.addEventListener("abort", clear, { once: true });
+  window.addEventListener(
+    "resize",
+    () => {
+      if (dialog.open) resize();
+    },
+    options,
+  );
+  dialog.addEventListener(
+    "keydown",
+    (event) => cycleDialogFocus(event, dialog),
+    options,
+  );
+  dialog.addEventListener(
+    "close",
+    () => {
+      if (dialog.open) return;
+      clear();
+      opener?.focus({ preventScroll: true });
+      opener = undefined;
+    },
+    options,
+  );
+  close.addEventListener("click", () => dialog.close(), options);
+  zoom.addEventListener(
+    "click",
+    () => setZoom(!frame.hasAttribute("data-zoomed")),
+    options,
+  );
+  frame.addEventListener(
+    "click",
+    (event) => {
+      if (event.target === frame) {
+        dialog.close();
+        return;
+      }
+      if (zoom.hidden || !fullImage || event.target !== fullImage) return;
+      const bounds = fullImage.getBoundingClientRect();
+      setZoom(
+        !frame.hasAttribute("data-zoomed"),
+        (event.clientX - bounds.left) / bounds.width,
+        (event.clientY - bounds.top) / bounds.height,
+      );
+    },
+    options,
+  );
+}

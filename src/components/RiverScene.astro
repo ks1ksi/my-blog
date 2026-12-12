@@ -1,0 +1,54 @@
+---
+import { riverLayers, layerColor } from "@lib/river-scene";
+---
+
+<svg
+  class="river-scene"
+  aria-hidden="true"
+  focusable="false"
+  viewBox="0 0 240 98"
+  width="480"
+  height="196"
+  shape-rendering="crispEdges"
+>
+  {riverLayers.map(({ d, color, mode }) => (
+    <path d={d} fill={layerColor(color)} class={mode} />
+  ))}
+</svg>
+
+<style>
+  .river-scene {
+    width: 100%;
+    height: auto;
+  }
+  :global(html:not(.dark)) .river-scene {
+    --cloud: #e0eeea;
+    --mist: #d4e8e5;
+    --ridge: #a5cfbf;
+    --tower: #325960;
+    --distant: #85b3b0;
+    --wall: #c0d8d1;
+    --shade: #5c898d;
+    --lit: #fdf2d7;
+    --glass: #6d9ba0;
+    --bank: #568c80;
+    --leaf: #6bad8b;
+    --pine: #387768;
+    --water: #aad8d3;
+    --sunlight: #fff2cd;
+    --ripple: #74b1ac;
+    --metal: #91bcad;
+    --steel: #3a736d;
+    --ink: #234e51;
+    --signal: #ee7448;
+    --train: #fff9ed;
+    --train-window: #315d64;
+  }
+  .night,
+  :global(.dark) .day {
+    display: none;
+  }
+  :global(.dark) .night {
+    display: inline;
+  }
+</style>

@@ -1,0 +1,224 @@
+import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+const PHOTO = "/blog/2024---2025-회고/";
+const ARTICLE = "/blog/ostep-33-event-based-concurrency/";
+const LONG_LINK = "/blog/백준-11689번-gcdn-k--1/";
+const INLINE_CODE = "/blog/백준-13504번-xor-합/";
+
+test("a full-resolution image opens by keyboard, zooms and returns focus without moving the page", async ({
+  page,
+}) => {
+  await page.goto(PHOTO);
+  const trigger = page.locator(".image-trigger").first();
+  await trigger.scrollIntoViewIfNeeded();
+  await trigger.focus();
+  const pos = await page.evaluate(() => scrollY);
+  const original = await trigger
+    .locator("img")
+    .evaluate((node) => (node as HTMLImageElement).src);
+  await page.keyboard.press("Enter");
+  const dialog = page.locator("#image-viewer");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("[data-close]")).toBeFocused();
+  await expect(dialog.locator("a")).toHaveAttribute("href", original);
+  await expect(dialog.locator("img")).toHaveAttribute("src", original);
+  await expect(dialog.locator("img")).toHaveAttribute(
+    "alt",
+    (await trigger.locator("img").getAttribute("alt")) ?? "",
+  );
+  const frame = dialog.locator(".viewer-frame");
+  const zoom = dialog.locator("[data-zoom]");
+  await expect(zoom).toBeVisible();
+  expect(await frame.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await zoom.click();
+  await expect(zoom).toHaveText("화면 맞춤");
+  expect(
+    await frame.evaluate(
+      (el) => el.scrollWidth > el.clientWidth && el.scrollLeft > 0,
+    ),
+  ).toBe(true);
+  await page.keyboard.press("/");
+  await expect(page.locator("#search-dialog")).not.toBeVisible();
+  await zoom.click();
+  await expect(frame).not.toHaveAttribute("data-zoomed");
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(dialog.locator("img")).toHaveCount(0);
+  expect(
+    Math.abs((await page.evaluate(() => scrollY)) - pos),
+  ).toBeLessThanOrEqual(2);
+});
+
+test("a failed full-size download keeps a usable preview and close control", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 675 });
+  await page.goto(PHOTO);
+  const trigger = page.locator(".image-trigger").first();
+  await trigger.scrollIntoViewIfNeeded();
+  const urls = await trigger.locator("img").evaluate(async (node) => {
+    const photo = node as HTMLImageElement;
+    await photo.decode();
+    return { src: photo.src, preview: photo.currentSrc };
+  });
+  expect(urls.preview).not.toBe(urls.src);
+  await page.route(urls.src, (route) => route.abort("failed"));
+  await trigger.click();
+  const dialog = page.locator("#image-viewer");
+  await expect(dialog.locator('[role="status"]')).toContainText(
+    "불러오지 못했습니다",
+  );
+  await expect(dialog.locator("img")).toHaveAttribute("src", urls.preview);
+  await dialog.locator("[data-close]").click();
+  await expect(trigger).toBeFocused();
+});
+
+test("image controls and full-size dialog pass WCAG checks", async ({
+  page,
+}) => {
+  await page.goto(PHOTO);
+  const check = async () => {
+    const audit = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(audit.violations).toEqual([]);
+  };
+  await check();
+  await page.locator(".image-trigger").first().click();
+  await expect(page.locator("#image-viewer [data-zoom]")).toBeVisible();
+  await check();
+});
+
+test("narrow screens reflow long URLs, inline code, menus and articles with larger text", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const route of ["/", "/tags/", LONG_LINK, INLINE_CODE, ARTICLE]) {
+    await page.goto(route);
+    for (const size of ["100%", "150%", "200%"]) {
+      const overflow = await page.evaluate(async (size) => {
+        document.documentElement.style.fontSize = size;
+        await document.fonts.ready;
+        const nodes = document.querySelectorAll(
+          "html, .header-inner, main, article, article p, main h1, .hero, .post-card",
+        );
+        return [...nodes]
+          .filter((node) => node.scrollWidth > node.clientWidth + 2)
+          .map((node) => [
+            node.tagName,
+            node.className,
+            node.clientWidth,
+            node.scrollWidth,
+          ]);
+      }, size);
+      expect(overflow, `${route} at ${size}`).toEqual([]);
+    }
+  }
+});
+
+test("theme selection works in WebViews without popover support", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLElement.prototype, "showPopover", {
+      value: undefined,
+    });
+    Object.defineProperty(HTMLElement.prototype, "hidePopover", {
+      value: undefined,
+    });
+  });
+  await page.goto("/");
+  const toggle = page.locator("#theme-toggle");
+  const picker = page.locator("#theme-picker");
+  await expect(picker).toBeHidden();
+  await toggle.click();
+  await expect(picker).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(toggle).toBeFocused();
+  await expect(picker).toBeHidden();
+  await toggle.click();
+  await page.locator('[data-theme-value="dark"]').click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(picker).toBeHidden();
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+    "content",
+    "#10191c",
+  );
+  await toggle.click();
+  await page.locator("h1").click();
+  await expect(picker).toBeHidden();
+});
+
+test("theme and browser tint stay in sync across tabs, navigation and system changes", async ({
+  page,
+  context,
+}) => {
+  const peer = await context.newPage();
+  await Promise.all([peer.goto("/blog/"), page.goto("/")]);
+  for (const [from, to, mode, color] of [
+    [peer, page, "dark", "#10191c"],
+    [page, peer, "light", "#fdfdfb"],
+  ] as const) {
+    await from.locator("#theme-toggle").click();
+    await from.locator(`[data-theme-value="${mode}"]`).click();
+    for (const tab of [from, to]) {
+      await expect(tab.locator('meta[name="theme-color"]')).toHaveAttribute(
+        "content",
+        color,
+      );
+      await expect(tab.locator(`[data-theme-value="${mode}"]`)).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+    }
+  }
+  await peer.close();
+  await page.locator("#theme-toggle").click();
+  await page.locator('[data-theme-value="system"]').click();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+    "content",
+    "#10191c",
+  );
+  await page.locator(".primary-nav a").first().click();
+  await expect(page).toHaveURL(/\/blog\/$/);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+    "content",
+    "#10191c",
+  );
+});
+
+test("reading links, images and native disclosures work with JavaScript disabled", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    baseURL,
+    javaScriptEnabled: false,
+    viewport: { width: 320, height: 640 },
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto("/");
+    await page.locator(".post-link").first().click();
+    await expect(page.locator("article[data-pagefind-body]")).toBeVisible();
+    await expect(page.locator("article img").first()).toBeVisible();
+    await page.locator(".table-of-contents summary").click();
+    await expect(page.locator(".table-of-contents nav")).toBeVisible();
+    await page.locator(".primary-nav a").first().click();
+    await expect(page.locator("h1")).toHaveText("모든 글");
+    await page.waitForLoadState("load");
+    const last = page.locator(".year-section").last();
+    await expect(last).not.toHaveAttribute("open");
+    await last.locator("summary").click();
+    await expect(last).toHaveAttribute("open");
+    await expect(
+      page.locator(".year-section").last().locator(".post-link").first(),
+    ).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});

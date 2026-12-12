@@ -1,3 +1,4 @@
+import { openScrollableArchive } from "./archive";
 import { expect, test } from "@playwright/test";
 
 type HeaderFrame = {
@@ -39,8 +40,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         await new Promise((resolve) => setTimeout(resolve, 3000));
       await route.continue();
     });
-    await page.goto("/blog/");
-    await page.locator('[data-year-state-bound="true"]').first().waitFor();
+    await openScrollableArchive(page);
     await page.evaluate(async () => {
       await document.fonts.ready;
       window.scrollTo(0, 1200);

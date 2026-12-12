@@ -5,7 +5,7 @@ async function openSearch(page: Page) {
   const input = page.locator("#search input[type='text']");
   await expect(input).toBeFocused();
   await input.fill("OSTEP");
-  await expect(page.locator(".pagefind-ui__result-link").first()).toBeVisible();
+  await expect(page.locator(".search-result").first()).toBeVisible();
   return input;
 }
 
@@ -21,7 +21,7 @@ async function expectControlsInside(page: Page, top: number, bottom: number) {
 async function expectScrollableResults(page: Page) {
   const input = page.locator("#search input[type='text']");
   const before = await input.boundingBox();
-  const drawer = page.locator("#search .pagefind-ui__drawer");
+  const drawer = page.locator("#search .search-drawer");
   await expect
     .poll(() =>
       drawer.evaluate((node) => node.scrollHeight > node.clientHeight),
@@ -105,7 +105,7 @@ test("search follows a resized/panned visual viewport and cleans up on navigatio
   ).toBe("");
 
   await openSearch(page);
-  await page.locator(".pagefind-ui__result-link").first().click();
+  await page.locator(".search-result").first().click();
   await expect(page).toHaveURL(/\/blog\/[^/]+\/$/);
   await expect(page.locator("#search-dialog")).not.toBeVisible();
   expect(
@@ -143,4 +143,78 @@ test("desktop search keeps its centered layout", async ({ page }) => {
   expect(bounds).not.toBeNull();
   expect(Math.abs(bounds!.y + bounds!.height / 2 - 450)).toBeLessThan(2);
   expect(bounds!.width).toBeLessThanOrEqual(640);
+});
+
+test("typing before the index is ready, keyboard traversal and pagination keep a single input", async ({
+  page,
+}) => {
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let loading = false;
+  await page.route("**/pagefind/pagefind.js*", async (route) => {
+    loading = true;
+    await wait;
+    await route.continue();
+  });
+  await page.goto("/");
+  await page.keyboard.press("Control+k");
+  const field = page.getByRole("textbox", { name: "검색어" });
+  await expect(field).toBeFocused();
+  await field.fill("OSTEP");
+  await expect.poll(() => loading).toBe(true);
+  await expect(page.locator("#search-load-status")).toContainText(
+    "불러오는 중",
+  );
+  await expect(page.locator("#search input")).toHaveCount(1);
+  release();
+  const results = page.locator(".search-result");
+  await expect(results).toHaveCount(8);
+  await expect(field).toHaveValue("OSTEP");
+  await field.press("ArrowDown");
+  await expect(results.first()).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(results.nth(1)).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp");
+  await expect(field).toBeFocused();
+  await page.locator("#search-more").click();
+  await expect(results).toHaveCount(16);
+  await expect(results.nth(8)).toBeFocused();
+  await page.locator("#search-clear").click();
+  await expect(field).toHaveValue("");
+  await expect(field).toBeFocused();
+  await expect(results).toHaveCount(0);
+  await field.fill("회고");
+  await expect(results.first()).toContainText("회고");
+  const target = await results.first().getAttribute("href");
+  await field.press("Enter");
+  await expect(page).toHaveURL(target!);
+  await expect(page.locator("#search-dialog")).not.toBeVisible();
+});
+
+test("a short landscape keyboard leaves the search field, close control and results accessible", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 780, height: 390 });
+  await page.addInitScript(() => {
+    const viewport = Object.assign(new EventTarget(), {
+      height: 188,
+      offsetTop: 40,
+      width: 780,
+      offsetLeft: 0,
+      scale: 1,
+    });
+    Object.defineProperty(window, "visualViewport", { value: viewport });
+  });
+  await page.goto("/");
+  await openSearch(page);
+  await expectControlsInside(page, 40, 228);
+  await expectScrollableResults(page);
+  await expect(page.locator("#search-dialog")).toHaveAttribute("data-compact");
+  await page.locator("#search-close").click();
+  await expect(page.locator("#search-dialog")).not.toHaveAttribute(
+    "data-compact",
+  );
 });

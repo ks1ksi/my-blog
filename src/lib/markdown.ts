@@ -4,10 +4,35 @@ import { visit } from "unist-util-visit";
 
 // Match Container's article width (52rem) and its responsive horizontal padding.
 const ARTICLE_IMAGE_SIZES =
-  "(min-width: 1024px) 768px, (min-width: 832px) 784px, (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)";
+  "(min-width: 64rem) 48rem, (min-width: 52rem) 49rem, (min-width: 40rem) calc(100vw - 3rem), calc(100vw - 2rem)";
+
+// A pasted link should display its Korean path while retaining the encoded
+// destination. Leave user-provided labels, query parameters and code intact.
+export function rehypeReadableLinks() {
+  return (tree: Root) => {
+    visit(tree, "element", (node) => {
+      if (node.tagName !== "a" || node.children.length !== 1) return;
+      const label = node.children[0];
+      if (
+        label.type !== "text" ||
+        label.value !== node.properties.href ||
+        !/^https?:\/\//i.test(label.value)
+      )
+        return;
+      label.value = label.value.replace(/(?:%[a-f0-9]{2})+/gi, (part) => {
+        try {
+          const decoded = decodeURIComponent(part);
+          return /^[가-힣ㄱ-ㅎㅏ-ㅣᄀ-ᇿ]+$/u.test(decoded) ? decoded : part;
+        } catch {
+          return part;
+        }
+      });
+    });
+  };
+}
 
 export function rehypeArticleImages() {
-  return (tree: Root) => {
+  return (tree: Root, file: VFile) => {
     let precedingText = 0;
     let firstImage = true;
     let largeBlock = false;
@@ -20,6 +45,9 @@ export function rehypeArticleImages() {
       }
       if (node.tagName !== "img") return;
 
+      file.data.astro ??= {};
+      file.data.astro.frontmatter ??= {};
+      file.data.astro.frontmatter.hasImages = true;
       const earlyImage = firstImage && precedingText < 150 && !largeBlock;
       firstImage = false;
       // Leave public and remote images alone; Astro transforms imported local images.

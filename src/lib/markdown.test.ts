@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { unified } from "@astrojs/markdown-remark";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
-import { rehypeArticleImages, rehypeMathMetadata } from "./markdown";
+import {
+  rehypeArticleImages,
+  rehypeMathMetadata,
+  rehypeReadableLinks,
+} from "./markdown";
 
 const processor = await unified({
   remarkPlugins: [remarkMath],
@@ -59,7 +63,7 @@ describe("article image loading", () => {
       loading: "eager",
       fetchpriority: "high",
     });
-    expect(lead.sizes).toContain("768px");
+    expect(lead.sizes).toContain("(min-width: 64rem) 48rem");
     expect(later.loading).toBeUndefined();
     expect(later.fetchpriority).toBeUndefined();
   });
@@ -85,5 +89,20 @@ describe("article image loading", () => {
     );
     expect(result.code).not.toContain('fetchpriority="high"');
     expect(result.code).not.toContain("calc(100vw");
+  });
+});
+
+describe("pasted links", () => {
+  it("keeps destinations and deliberate labels unchanged while displaying Hangul paths", async () => {
+    const render = await unified({
+      rehypePlugins: [rehypeReadableLinks],
+    }).createRenderer({});
+    const url = "https://example.org/%ED%95%9C%EA%B8%80/%20?value=%26";
+    const result = await render.render(`<${url}> [직접 쓴 이름](${url})`);
+    expect(result.code).toContain(`href="${url}"`);
+    expect(result.code).toContain(
+      ">https://example.org/한글/%20?value=%26</a>",
+    );
+    expect(result.code).toContain(">직접 쓴 이름</a>");
   });
 });

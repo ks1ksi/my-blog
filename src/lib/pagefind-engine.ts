@@ -5,7 +5,7 @@ type PagefindEngine = {
   destroy: () => Promise<void>;
 };
 
-async function withDeadline<T>(
+export async function withDeadline<T>(
   operation: Promise<T>,
   timeoutMs: number,
   message: string,
@@ -21,17 +21,17 @@ async function withDeadline<T>(
   }
 }
 
-export function createPagefindEngineLoader(
-  importEngine: () => Promise<PagefindEngine>,
+export function createPagefindEngineLoader<T extends PagefindEngine>(
+  importEngine: () => Promise<T>,
   timeoutMs = 15000,
   resetTimeoutMs = 1000,
 ) {
   const loadModule = createRetryableLoader(importEngine, timeoutMs);
-  let pending: Promise<PagefindEngine> | undefined;
+  let pending: Promise<T> | undefined;
   let resetFailed = false;
   let pendingReset: Promise<void> | undefined;
 
-  async function resetEngine(engine: PagefindEngine) {
+  async function resetEngine(engine: T) {
     try {
       await withDeadline(
         engine.destroy(),
@@ -44,45 +44,50 @@ export function createPagefindEngineLoader(
     }
   }
 
-  const load = (): Promise<PagefindEngine> => {
+  async function initialize() {
+    const engine = await loadModule();
+    try {
+      // Unlike init(), filters() waits for the metadata and WASM backend.
+      await withDeadline(
+        engine.filters(),
+        timeoutMs,
+        "Search initialization timed out",
+      );
+    } catch (error) {
+      try {
+        await resetEngine(engine);
+      } catch {
+        // An uncertain late reset could destroy a newer attempt. Offer the
+        // existing explicit page-refresh action instead of racing that reset.
+        resetFailed = true;
+      }
+      throw error;
+    }
+    return engine;
+  }
+
+  async function afterReset() {
+    await pendingReset;
+    return load();
+  }
+
+  const load = (): Promise<T> => {
     if (resetFailed) {
       return Promise.reject(
         new Error("Search engine reset failed; reload the page"),
       );
     }
-    if (pendingReset) return pendingReset.then(load);
+    if (pendingReset) return afterReset();
     if (pending) return pending;
-    pending = (async () => {
-      const engine = await loadModule();
-      try {
-        // Unlike init(), filters() waits for the metadata and WASM backend.
-        // Recheck each open: destroying a previous UI resets the shared engine.
-        await withDeadline(
-          engine.filters(),
-          timeoutMs,
-          "Search initialization timed out",
-        );
-      } catch (error) {
-        try {
-          await resetEngine(engine);
-        } catch {
-          // An uncertain late reset could destroy a newer attempt. Offer the
-          // existing explicit page-refresh action instead of racing that reset.
-          resetFailed = true;
-        }
-        throw error;
-      }
-      return engine;
-    })().finally(() => {
+    pending = initialize().finally(() => {
       pending = undefined;
     });
     return pending;
   };
 
-  // The default UI's destroy hook does not await engine.destroy(). Finish the
-  // shared-engine reset first, then dispose that UI while the engine is empty,
-  // and only then allow a new initialization to begin.
-  const reset = (dispose?: () => void) => {
+  // Pagefind can cache failed fragment downloads. Reset before a retry and
+  // serialize with pending initialization to avoid invalidating a newer query.
+  const reset = () => {
     if (pendingReset) return pendingReset;
     const readiness = pending;
     pendingReset = (async () => {
@@ -90,7 +95,6 @@ export function createPagefindEngineLoader(
       if (resetFailed)
         throw new Error("Search engine reset failed; reload the page");
       await resetEngine(await loadModule());
-      dispose?.();
     })().finally(() => {
       pendingReset = undefined;
     });
@@ -102,11 +106,18 @@ export function createPagefindEngineLoader(
 
 const bundleUrl = `${import.meta.env.BASE_URL}pagefind/pagefind.js`;
 
-// The default UI exposes no initialization-error callback. Preflight its
-// shared engine before mounting so JS, metadata and WASM failures reach our UI.
-export const loadPagefindEngine = createPagefindEngineLoader(
+export type SearchHit = {
+  data: () => Promise<{
+    url: string;
+    excerpt: string;
+    meta: { title?: string };
+  }>;
+};
+
+type SearchEngine = PagefindEngine & {
+  search: (term: string) => Promise<{ results: SearchHit[] }>;
+};
+
+export const loadPagefindEngine = createPagefindEngineLoader<SearchEngine>(
   () => import(/* @vite-ignore */ bundleUrl),
 );
-
-export const resetPagefindEngine = (dispose: () => void) =>
-  loadPagefindEngine.reset(dispose);

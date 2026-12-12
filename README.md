@@ -4,7 +4,7 @@ Personal blog built with Astro, Tailwind CSS v4, MDX, KaTeX, Giscus, and Pagefin
 
 ## Commands
 
-- Node.js 22.12+ (the build uses the Node 22 LTS line from `.node-version`)
+- Node.js 26.15.0, pinned in `.node-version` and `.tool-versions`
 - `npm ci`
 - `npm run lint`
 - `npm run check`
@@ -12,34 +12,36 @@ Personal blog built with Astro, Tailwind CSS v4, MDX, KaTeX, Giscus, and Pagefin
 - `npm run dev`
 - `npm run build`
 - `npm run preview`
-- `npm run test:browser:install` (one-time local Chromium/WebKit installation)
+- `npm run test:browser:install` (one-time local Chromium, WebKit and Firefox installation)
 - `npm run test:browser` (after building)
+- `npm run audit:layout` (all routes against a running local preview on port 4321)
 - `npm run check:production -- --commit <full commit SHA>`
 
 `build` gates formatting, unit tests, tag taxonomy, and Astro types before
 producing the site. Generated checks cover SEO metadata, sitemap coverage,
 robots, local links and anchors, image alt quality, math styles, fonts, and the
-search index. The Quality GitHub Actions workflow also runs Chromium and WebKit
-regressions at desktop/mobile sizes with automated accessibility checks. A clean
-Node 22 install uses strict peer resolution; no legacy bypass is enabled.
+search index. Playwright covers Chromium, WebKit and Firefox with desktop
+and mobile configurations and automated accessibility checks. A clean install
+uses strict peer resolution. The content layer is regenerated on each build
+so a change in a Markdown plug-in cannot leave stale article metadata.
 
 `dist/build-info.json` identifies the exact source commit and checkout
 cleanliness. Production verification requires that identity before checking
 public endpoints. See [quality and release checks](docs/quality-and-release.md)
 for coverage and limitations.
 
-Navigation and scroll restoration
-use Astro’s unmodified `ClientRouter`; dependencies are not patched at install.
-Pages are swapped in one step without View Transition snapshots
-(see [header stability](docs/header-stability-2026-10-13.md)).
+Astro’s ClientRouter swaps pages in one step. It restores back/forward positions,
+with a reload safeguard that updates the current history entry when storage is
+unavailable. The shared header remains visible during swaps.
 
-Production builds generate a content-hashed variable-font subset for each page
-using the same Pretendard outlines, weights, and metrics. The original unicode
-subsets remain available for dynamic search results and input. The generated
-faces have distinct font names and retain the original font license. The site
-header uses one shared subset on every page, so navigation never changes its font. Subsetting
-runs entirely in Node/WASM, with build-only caches under `node_modules/.astro`;
-no Python or browser-time font processing is required.
+The build derives two local variable-font subsets from Pretendard. Navigation,
+Latin text and interface feedback share a face, while each page loads only its
+remaining characters. The build verifies glyph coverage after compression and
+includes the original license. JetBrains Mono covers Latin in code, with the
+same Korean subsets for comments. Search and failed font requests can load the
+original local Unicode ranges on demand.
+
+See the [interface guide](docs/design-system.md) for layout and media details.
 
 ## Structure
 
@@ -67,7 +69,7 @@ draft: false
 ```
 
 - `title` and `date` are required
-- `description`, `tags`, and `draft` are optional
+- `description`, `updatedDate`, `tags`, and `draft` are optional
 - `[[wiki links]]` and `![[image embeds]]` are supported through a custom remark plugin
 - embedded images should live in `src/content/images`; use meaningful aliases such
   as `![[diagram.png|프로세스 상태가 실행, 준비, 대기 사이에서 바뀌는 과정]]`
@@ -85,14 +87,18 @@ If you want to edit posts in Obsidian, open `src/content` as the vault.
 - personal workspace state in `src/content/.obsidian/workspace.json` is ignored
 - plugin files stay tracked so a fresh clone can be opened and edited right away
 
-## Search
+## Search and syndication
 
-Search uses Pagefind.
+The build indexes published article titles and bodies with Pagefind. The search
+field is present in the initial HTML. Press `/`, `Ctrl+K` or `Cmd+K` to open it.
+Arrow keys move among results and Escape returns to the previous control.
+Test search with `npm run build` followed by `npm run preview` to use a fresh index.
 
-- the search index is generated during `npm run build`
-- only published article titles and bodies are indexed; lists, navigation and comments are excluded
-- the repository no longer tracks `public/pagefind`
-- search is guaranteed in built output such as `npm run build && npm run preview`
+[RSS](https://ks1ksi.io/rss.xml) publishes the 50 most recent full articles with
+stable canonical GUIDs, absolute responsive image links, categories and authorship.
+Readers get plain code and a single TeX expression per formula. The [sitemap
+index](https://ks1ksi.io/sitemap-index.xml) includes the home page, archive and
+published posts. Tag pages are available for browsing and marked noindex.
 
 ## Credits
 

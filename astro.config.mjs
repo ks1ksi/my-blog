@@ -1,7 +1,11 @@
 import { defineConfig } from "astro/config";
 import { SITE_URL } from "./src/config/site.mjs";
 import { unified, parseFrontmatter } from "@astrojs/markdown-remark";
-import { rehypeArticleImages, rehypeMathMetadata } from "./src/lib/markdown";
+import {
+  rehypeArticleImages,
+  rehypeMathMetadata,
+  rehypeReadableLinks,
+} from "./src/lib/markdown";
 import sitemap from "@astrojs/sitemap";
 import mdx from "@astrojs/mdx";
 import pagefind from "astro-pagefind";
@@ -88,7 +92,8 @@ export default defineConfig({
   build: { inlineStylesheets: "always" },
   image: {
     layout: "constrained",
-    breakpoints: [384, 640, 768, 1024, 1536],
+    // Include common 2x and 3x phone widths after the article gutters.
+    breakpoints: [384, 576, 672, 768, 1024, 1152, 1280, 1536],
   },
   integrations: [
     sitemap({
@@ -120,7 +125,12 @@ export default defineConfig({
         remarkMath,
         [remarkObsidianLink, { contentDir, imageDir }],
       ],
-      rehypePlugins: [rehypeKatex, rehypeMathMetadata, rehypeArticleImages],
+      rehypePlugins: [
+        rehypeKatex,
+        rehypeMathMetadata,
+        rehypeArticleImages,
+        rehypeReadableLinks,
+      ],
     }),
   },
 });

@@ -3,11 +3,11 @@ import Layout from "@layouts/Layout.astro";
 import Container from "@components/Container.astro";
 import { SITE, HOME, SOCIALS } from "@consts";
 import ArrowCard from "@components/ArrowCard.astro";
+import RiverScene from "@components/RiverScene.astro";
 import Link from "@components/Link.astro";
-import { getPublishedPosts } from "@lib/content";
+import { getRecentPosts } from "@lib/content";
 import { createWebsiteJsonLd } from "@lib/seo";
-const posts = await getPublishedPosts();
-const blog = posts.slice(0, SITE.NUM_POSTS_ON_HOMEPAGE);
+const blog = await getRecentPosts(SITE.NUM_POSTS_ON_HOMEPAGE);
 const jsonLd = createWebsiteJsonLd();
 ---
 
@@ -15,25 +15,25 @@ const jsonLd = createWebsiteJsonLd();
   <Container size="page">
     <div class="home-stack" data-pagefind-ignore>
       <section class="hero" aria-labelledby="home-title">
-        <div>
+        <div class="hero-bio" lang="en">
           <h1 id="home-title">{SITE.TITLE}</h1>
           <p class="hero-description">
             Software Engineer
-            <br />
-            Kotlin / Spring Boot
+            <span>Kotlin · Spring Boot</span>
           </p>
         </div>
+        <RiverScene />
         <nav class="topic-nav" aria-label="주제별로 읽기">
-          <p class="eyebrow">주제별로 읽기</p>
           <a href="/tags/cs/">컴퓨터 과학</a>
           <a href="/tags/ps/">알고리즘</a>
+          <a href="/tags/job/">커리어</a>
           <a href="/tags/life/">회고와 일상</a>
         </nav>
       </section>
       <section aria-labelledby="recent-title">
         <div class="section-heading">
           <h2 id="recent-title">최근 글</h2>
-          <Link href="/blog/">
+          <Link href="/blog/" underline={false}>
             모든 글 <span aria-hidden="true">→</span>
           </Link>
         </div>
@@ -60,12 +60,7 @@ const jsonLd = createWebsiteJsonLd();
             </li>
           ))}
           <li>
-            <Link
-              href={`mailto:${SITE.EMAIL}`}
-              aria-label={`${SITE.TITLE}에게 이메일 보내기`}
-            >
-              {SITE.EMAIL}
-            </Link>
+            <Link href={`mailto:${SITE.EMAIL}`}>{SITE.EMAIL}</Link>
           </li>
         </ul>
       </section>

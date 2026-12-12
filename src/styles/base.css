@@ -7,33 +7,48 @@
   }
   html {
     color-scheme: light;
-    scroll-padding-top: 6rem;
+    background: var(--color-bg);
+    scroll-padding-top: calc(var(--header-height) + 1.5rem);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
   html.dark {
     color-scheme: dark;
   }
   body {
-    @apply min-h-screen font-sans antialiased;
+    @apply font-sans antialiased;
+    min-height: 100vh;
+    min-height: 100svh;
     display: flex;
     flex-direction: column;
     background: var(--color-bg);
     color: var(--color-text);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
   }
   main {
     flex: 1;
     padding-block: var(--space-12) var(--space-16);
   }
-  button,
-  select,
-  summary {
+  :where(button, select, summary) {
     cursor: pointer;
   }
-  button,
-  select,
-  input {
+  :where(button, select, input) {
     font: inherit;
   }
-  :where(a, button, select, input, summary, dialog):focus-visible {
+  :where(a, button, summary, input) {
+    -webkit-tap-highlight-color: rgb(29 153 130 / 0.14);
+  }
+  :where(
+    a,
+    button,
+    select,
+    input,
+    summary,
+    dialog,
+    pre,
+    [tabindex="0"]
+  ):focus-visible {
     outline: 3px solid var(--color-focus);
     outline-offset: 4px;
     border-radius: var(--radius-sm);
@@ -43,6 +58,13 @@
     background: var(--color-accent);
   }
   :where(h1, h2, h3) {
+    text-wrap: balance;
     color: var(--color-text-strong);
+  }
+  :where(p, li) {
+    text-wrap: pretty;
+  }
+  :where(time, .tag-count, .year-count) {
+    font-variant-numeric: tabular-nums;
   }
 }

@@ -7,6 +7,9 @@ type PreparedFont = {
 };
 const prepared = new WeakMap<Document, PreparedFont>();
 let activeFace: FontFace | undefined;
+// A warm download fits in this budget. If the network stalls, the shared face
+// keeps Latin and controls stable while the page CSS finishes loading Hangul.
+export const FONT_WAIT_MS = 600;
 
 export async function prepareNavigationFont(
   next: Document,
@@ -22,15 +25,24 @@ export async function prepareNavigationFont(
     !href ||
     !range ||
     signal.aborted ||
-    !document.fonts
+    typeof FontFace === "undefined" ||
+    typeof document.fonts?.add !== "function" ||
+    typeof document.fonts.delete !== "function"
   )
     return;
-  const face = new FontFace(family, `url(${JSON.stringify(href)})`, {
-    style: "normal",
-    weight: "45 920",
-    display: "swap",
-    unicodeRange: range,
-  });
+
+  let face: FontFace;
+  try {
+    face = new FontFace(family, `url(${JSON.stringify(href)})`, {
+      style: "normal",
+      weight: "45 920",
+      display: "swap",
+      unicodeRange: range,
+    });
+  } catch {
+    // Partial CSS Font Loading implementations may reject variable descriptors.
+    return;
+  }
   // Keep the outgoing page's font and geometry untouched while loading.
   let cancelWait: (ready: boolean) => void = () => {};
   const cancelled = new Promise<boolean>((resolve) => (cancelWait = resolve));
@@ -42,32 +54,41 @@ export async function prepareNavigationFont(
   };
   signal.addEventListener("abort", discard, { once: true });
   // Font failure must never trap navigation or leave a hidden screen.
-  const timeout = window.setTimeout(() => cancelWait(false), 2000);
-  const loaded = await Promise.race([
-    face.load().then(
-      () => true,
-      () => false,
-    ),
-    cancelled,
-  ]);
-  window.clearTimeout(timeout);
-  if (!loaded || signal.aborted) {
-    discard();
-    return;
+  const timeout = window.setTimeout(() => cancelWait(false), FONT_WAIT_MS);
+  try {
+    if ((await Promise.race([face.load(), cancelled])) && !signal.aborted) {
+      prepared.set(next, { face, source, detach });
+      return;
+    }
+  } catch {
+    // CSS and the platform fallback remain available.
+  } finally {
+    window.clearTimeout(timeout);
   }
-  prepared.set(next, { face, source, detach });
+  discard();
 }
 
 export function commitNavigationFont(next: Document) {
   const font = prepared.get(next);
+  const previous = activeFace;
+  activeFace = undefined;
   if (font) {
     font.detach();
     prepared.delete(next);
-    document.fonts.add(font.face);
-    // Do not register a second, unloaded CSS face over the decoded JS face.
-    // The separate stack style still selects this page's unique family.
-    font.source.textContent = "";
+    try {
+      document.fonts.add(font.face);
+      // Only remove the CSS declaration after the decoded face is registered.
+      font.source.textContent = "";
+      activeFace = font.face;
+    } catch {
+      // Some WebViews expose a read-only or partial FontFaceSet.
+    }
   }
-  if (activeFace) document.fonts.delete(activeFace);
-  activeFace = font?.face;
+  if (previous) {
+    try {
+      document.fonts.delete(previous);
+    } catch {
+      /* Never interrupt the swap. */
+    }
+  }
 }

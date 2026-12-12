@@ -2,3 +2,4 @@
 export const SITE_URL = "https://ks1ksi.io/";
 export const SITE_TIME_ZONE = "Asia/Seoul";
 export const SITE_LOCALE = "ko-KR";
+export const RSS_ITEM_LIMIT = 50;

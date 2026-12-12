@@ -2,12 +2,16 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Resvg } from "@resvg/resvg-js";
 import satori from "satori";
+import { nightRiverSvg } from "./river-scene";
 import { BRAND_HANDLE, markSvg } from "@lib/brand";
 
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
-export const OG_BACKGROUND = "#0f0f10";
-export const OG_FOREGROUND = "#fafafa";
+export const OG_BACKGROUND = "#10191c";
+export const OG_FOREGROUND = "#f1f8f6";
+
+export const OG_ACCENT = "#7ddabd";
+export const OG_MUTED = "#b0c8c4";
 
 const FONT_DIR = join(
   process.cwd(),
@@ -58,13 +62,22 @@ export function brandLockup(markSize: number, fontSize: number) {
     },
     h("img", {
       src: svgDataUri(
-        markSvg({ background: OG_FOREGROUND, foreground: OG_BACKGROUND }),
+        markSvg({ background: OG_ACCENT, foreground: OG_BACKGROUND }),
       ),
       width: markSize,
       height: markSize,
     }),
     h("div", { style: { display: "flex" } }, BRAND_HANDLE),
   );
+}
+
+const scene = svgDataUri(nightRiverSvg());
+export function riverPreview(width: number) {
+  return h("img", {
+    src: scene,
+    width,
+    height: Math.round((width * 98) / 240),
+  });
 }
 
 /** Full-bleed card with the shared background, laid out as a column. */
@@ -76,12 +89,11 @@ export function ogCanvas(padding: string, ...children: unknown[]) {
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
+        boxSizing: "border-box",
         width: `${OG_WIDTH}px`,
         height: `${OG_HEIGHT}px`,
         padding,
         backgroundColor: OG_BACKGROUND,
-        backgroundImage:
-          "radial-gradient(circle at 100% 0%, rgba(40,75,122,0.42) 0%, rgba(15,15,16,0) 58%)",
         color: OG_FOREGROUND,
         fontFamily: "Pretendard",
       },

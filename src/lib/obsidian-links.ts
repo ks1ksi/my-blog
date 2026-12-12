@@ -64,7 +64,9 @@ const OBSIDIAN_LINK_PATTERN = /(!?)\[\[(.+?)\]\]/g;
 const BLOCK_ID_PATTERN = /(?:^|\s)\^([A-Za-z0-9_-]+)\s*$/;
 
 function normalizeLookupKey(value: string) {
-  return posix.normalize(value.trim().replaceAll("\\", "/")).toLowerCase();
+  return posix
+    .normalize(value.normalize("NFC").trim().replaceAll("\\", "/"))
+    .toLowerCase();
 }
 
 function stripMarkdownExtension(filePath: string) {

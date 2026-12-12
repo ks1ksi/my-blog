@@ -13,12 +13,12 @@ function markdownFiles(directory: string): string[] {
   });
 }
 
-it("contains no accidental invisible control characters in article sources", () => {
+it("contains no accidental replacement or invisible control characters in article sources", () => {
   const directory = join(process.cwd(), "src/content/blog");
   const failures = markdownFiles(directory).flatMap((path) => {
     const text = readFileSync(path, "utf8");
     return [
-      ...text.matchAll(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g),
+      ...text.matchAll(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\uFFFD]/g),
     ].map(
       (match) =>
         `${relative(directory, path)}:${text.slice(0, match.index).split("\n").length}: U+${match[0].charCodeAt(0).toString(16).padStart(4, "0")}`,

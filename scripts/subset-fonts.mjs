@@ -10,12 +10,13 @@ import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import subsetFont from "subset-font";
 import fontverter from "fontverter";
+import { create as readFont } from "fontkitten";
 import { readFontCache, writeFontCache } from "./font-cache.mjs";
 import {
-  headerCharacters,
-  pageCharacters,
+  addFontMarkup,
+  documentCharacters,
+  pageOnlyCharacters,
   renameFont,
-  subsetMarkup,
   uiFontMarkup,
 } from "./font-subset-utils.mjs";
 
@@ -25,6 +26,19 @@ const packageRoot = resolve(require.resolve("pretendard/package.json"), "..");
 const source = await readFile(
   join(packageRoot, "dist/web/variable/woff2/PretendardVariable.woff2"),
 );
+const original = readFont(source);
+// System emoji and other scripts may lie outside Pretendard's repertoire.
+// Never claim their code points in CSS or drop a required Hangul syllable.
+function supportedCharacters(text) {
+  return [...text]
+    .filter((char) => {
+      if (original.hasGlyphForCodePoint(char.codePointAt(0))) return true;
+      if (/\p{Script=Hangul}/u.test(char))
+        throw new Error("Missing Korean glyph: " + char);
+      return false;
+    })
+    .join("");
+}
 const { font, nameIds } = renameFont(await fontverter.convert(source, "sfnt"));
 const sourceHash = createHash("sha256")
   .update(font)
@@ -66,6 +80,14 @@ async function subset(characters, name) {
       });
       await writeFontCache(cacheFile, output);
     }
+    const decoded = readFont(output);
+    for (const char of characters) {
+      if (!decoded.hasGlyphForCodePoint(char.codePointAt(0))) {
+        throw new Error(
+          `Missing glyph U+${char.codePointAt(0).toString(16)} in ${cacheFile}`,
+        );
+      }
+    }
     const assetHash = createHash("sha256")
       .update(output)
       .digest("hex")
@@ -76,40 +98,41 @@ async function subset(characters, name) {
   }
   return cache.get(hash).href;
 }
-const pages = (await walk(root)).filter((file) => file.endsWith(".html"));
+const files = await walk(root);
+const pages = files.filter((file) => file.endsWith(".html"));
 const documents = new Map();
-const header = new Set();
+const shared = new Set();
+// Dialog feedback, loading states and error messages aren't in the HTML.
+// Derive their Hangul from the actual browser bundles, including lazy chunks.
+for (const file of files.filter(
+  (file) => file.startsWith(join(root, "_astro")) && file.endsWith(".js"),
+)) {
+  const script = await readFile(file, "utf8");
+  const text = (script.match(/\p{Script=Hangul}+/gu) ?? []).join("");
+  for (const char of supportedCharacters(text)) shared.add(char);
+}
 for (const file of pages) {
   const html = await readFile(file, "utf8");
   if (html.includes("data-page-font"))
     throw new Error(`Page was already subset: ${file}`);
-  documents.set(file, html);
-  for (const char of headerCharacters(html)) header.add(char);
+  const chars = documentCharacters(html);
+  documents.set(file, { html, content: supportedCharacters(chars.content) });
+  for (const char of supportedCharacters(chars.shared)) shared.add(char);
 }
-const headerText = [...header]
+const uiText = [...shared]
   .sort((a, b) => a.codePointAt(0) - b.codePointAt(0))
   .join("");
-const uiMarkup = uiFontMarkup(
-  await subset(headerText, "seungil-sans-ui"),
-  headerText,
-);
-for (const [file, html] of documents) {
-  const characters = pageCharacters(html);
-  const href = await subset(characters, "seungil-sans");
-  // Insert after the shared CSS so this page's face comes first in the stack.
-  // Native Astro navigation swaps this style with the document as usual.
-  await writeFile(
-    file,
-    html.replace(
-      "</head>",
-      `${subsetMarkup(href, characters)}${uiMarkup}</head>`,
-    ),
-  );
+const uiHref = await subset(uiText, "seungil-sans-ui");
+const uiMarkup = uiFontMarkup(uiHref, uiText);
+for (const [file, { html, content }] of documents) {
+  const chars = pageOnlyCharacters(content, shared);
+  const href = chars ? await subset(chars, "seungil-sans") : undefined;
+  await writeFile(file, addFontMarkup(html, uiHref, uiMarkup, href, chars));
 }
 await copyFile(
   join(packageRoot, "dist/LICENSE.txt"),
   join(root, "_astro/pretendard-OFL.txt"),
 );
 console.log(
-  `Page fonts: ${pages.length} pages, ${cache.size} unique variable subsets (including the shared header subset), ${[...cache.values()].reduce((sum, entry) => sum + entry.bytes, 0)} bytes total. Original font faces remain available for dynamic text.`,
+  `Page fonts: ${pages.length} pages, ${cache.size} unique variable subsets (including the shared UI subset), ${[...cache.values()].reduce((sum, entry) => sum + entry.bytes, 0)} bytes total. Original font faces remain available for dynamic text.`,
 );

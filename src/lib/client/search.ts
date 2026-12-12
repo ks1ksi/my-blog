@@ -1,9 +1,11 @@
+import { cycleDialogFocus } from "./dialog";
 import { createRetryableLoader } from "./retryable-loader";
 import { trackSearchViewport } from "./search-viewport";
 
 const loadPagefindUi = createRetryableLoader(() => import("../pagefind-ui"));
 let searchTrigger: HTMLElement | null = null;
 let openAttempt = 0;
+let unbindSearch: (() => void) | undefined;
 let stopTrackingViewport: (() => void) | undefined;
 
 export function getSearchDialog() {
@@ -18,25 +20,7 @@ function updateSearchStatus(
   dialog: HTMLDialogElement,
   state: "loading" | "error" | "ready",
 ) {
-  let status = dialog.querySelector<HTMLElement>("#search-load-status");
-  if (!status) {
-    status = document.createElement("div");
-    status.id = "search-load-status";
-    status.className = "search-help";
-    status.setAttribute("aria-live", "polite");
-    const message = document.createElement("p");
-    const retry = document.createElement("button");
-    retry.id = "search-retry";
-    retry.type = "button";
-    retry.textContent = "다시 시도";
-    const reload = document.createElement("button");
-    reload.id = "search-reload";
-    reload.type = "button";
-    reload.textContent = "페이지 새로고침";
-    status.append(message, retry, reload);
-    dialog.querySelector("#search")?.before(status);
-  }
-
+  const status = dialog.querySelector<HTMLElement>("#search-load-status")!;
   status.hidden = state === "ready";
   status.setAttribute("role", state === "error" ? "alert" : "status");
   const message = status.querySelector("p");
@@ -51,10 +35,7 @@ function updateSearchStatus(
   const reload = status.querySelector<HTMLButtonElement>("#search-reload");
   if (reload) reload.hidden = state !== "error";
   const search = dialog.querySelector<HTMLElement>("#search");
-  if (search) {
-    search.hidden = state !== "ready";
-    search.setAttribute("aria-busy", String(state === "loading"));
-  }
+  search?.setAttribute("aria-busy", String(state === "loading"));
 }
 
 export async function openSearch(trigger?: HTMLElement) {
@@ -74,6 +55,11 @@ export async function openSearch(trigger?: HTMLElement) {
     dialog.showModal();
   }
 
+  // iOS can open the soft keyboard only within the activation task. This
+  // field is present before any network access and never gets replaced.
+  getSearchInput(dialog)?.focus({ preventScroll: true });
+  unbindSearch?.();
+  unbindSearch = undefined;
   const attempt = ++openAttempt;
   const isCurrent = () =>
     attempt === openAttempt &&
@@ -82,19 +68,22 @@ export async function openSearch(trigger?: HTMLElement) {
     dialog === getSearchDialog();
   updateSearchStatus(dialog, "loading");
 
+  const onError = () => {
+    if (!isCurrent()) return;
+    unbindSearch?.();
+    unbindSearch = undefined;
+    updateSearchStatus(dialog, "error");
+    dialog.querySelector<HTMLButtonElement>("#search-retry")?.focus();
+  };
   try {
     const { ensurePagefindUi } = await loadPagefindUi();
     if (!isCurrent()) return;
-    const ui = await ensurePagefindUi();
-    if (!isCurrent() || !ui) return;
+    const bind = await ensurePagefindUi();
+    if (!isCurrent() || !bind) return;
     updateSearchStatus(dialog, "ready");
-    window.requestAnimationFrame(() => {
-      if (isCurrent()) getSearchInput(dialog)?.focus();
-    });
+    unbindSearch = bind(onError);
   } catch {
-    if (!isCurrent()) return;
-    updateSearchStatus(dialog, "error");
-    dialog.querySelector<HTMLButtonElement>("#search-retry")?.focus();
+    onError();
   }
 }
 
@@ -112,11 +101,10 @@ export function finishSearchClose({ restoreFocus = true } = {}) {
   const attempt = ++openAttempt;
   stopTrackingViewport?.();
   stopTrackingViewport = undefined;
+  unbindSearch?.();
+  unbindSearch = undefined;
   const input = getSearchInput();
-  if (input) {
-    input.value = "";
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  }
+  if (input) input.value = "";
   if (restoreFocus && trigger?.isConnected) {
     trigger.focus();
     // Native dialog teardown can settle focus after the synchronous close.
@@ -149,8 +137,36 @@ export function closeSearch({ restoreFocus = true } = {}) {
   finishSearchClose({ restoreFocus });
 }
 
-export function handleSearchEscape(event: KeyboardEvent) {
-  if (event.key !== "Escape" || !getSearchDialog()?.open) return false;
+// A search started while the next document was loading belongs to the new
+// page. Keep its in-flight stylesheet, input selection and modal focus.
+export function swapWithSearch(next: Document, swap: () => void) {
+  const dialog = getSearchDialog();
+  if (!dialog?.open) return swap();
+
+  const styles = document.getElementById("search-font-styles");
+  if (styles instanceof HTMLLinkElement)
+    next.head.append(styles.cloneNode(false));
+  const focused = document.activeElement;
+  swap();
+
+  if (getSearchDialog() !== dialog) return;
+  if (!searchTrigger?.isConnected)
+    searchTrigger = document.getElementById("magnifying-glass");
+  // Routers fall back to detaching persisted elements in browsers without
+  // moveBefore. A reattached dialog can stay open outside the top layer.
+  if (!CSS.supports("selector(:modal)") || !dialog.matches(":modal")) {
+    if (dialog.open) dialog.close();
+    dialog.showModal();
+  }
+  if (focused instanceof HTMLElement && dialog.contains(focused))
+    focused.focus({ preventScroll: true });
+}
+
+export function handleSearchKey(event: KeyboardEvent) {
+  const dialog = getSearchDialog();
+  if (!dialog?.open) return false;
+  if (event.key !== "Escape") return cycleDialogFocus(event, dialog);
+  if (event.isComposing) return false;
   // We close and restore focus ourselves. Do not also let the native Escape
   // default action close the dialog or apply its own focus restoration.
   event.preventDefault();

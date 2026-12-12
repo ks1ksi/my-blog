@@ -442,6 +442,21 @@ describe("remarkObsidianLink", () => {
     );
   });
 
+  it("resolves decomposed Korean input without changing the matched filename", () => {
+    const link = "[[2024 - 2025 회고]]".normalize("NFD");
+    expect(resolveRaw(link, "Simple Post")).toMatchObject({
+      type: "link",
+      url: "/blog/2024---2025-회고/",
+    });
+    const file = "한글.png".normalize("NFD");
+    expect(
+      resolveRaw("![[한글.png|그림]]", "Simple Post", { images: [file] }),
+    ).toMatchObject({
+      type: "image",
+      url: "../images/" + file,
+    });
+  });
+
   it("preserves nested index routes and custom slugs", () => {
     const options = {
       posts: [

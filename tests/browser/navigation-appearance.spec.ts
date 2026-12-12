@@ -1,3 +1,4 @@
+import { openScrollableArchive } from "./archive";
 import { expect, test } from "@playwright/test";
 
 type EntryFrame = {
@@ -36,8 +37,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await new Promise((resolve) => setTimeout(resolve, 150));
       await route.continue();
     });
-    await page.goto("/blog/");
-    await page.locator('[data-year-state-bound="true"]').first().waitFor();
+    await openScrollableArchive(page);
     const background = await page.evaluate(async () => {
       await document.fonts.ready;
       window.scrollTo(0, 1200);
@@ -87,9 +87,9 @@ for (const colorScheme of ["light", "dark"] as const) {
               titleY: title.y,
               titleHeight: title.height,
               background: getComputedStyle(document.body).backgroundColor,
-              fontReady: document.fonts.check(
-                `16px ${JSON.stringify(family)}`,
-                "A",
+              fontReady: [...document.fonts].some(
+                (face) =>
+                  face.family.includes(family) && face.status === "loaded",
               ),
             });
           };

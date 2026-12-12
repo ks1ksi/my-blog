@@ -2,7 +2,16 @@ import type { APIRoute, GetStaticPaths } from "astro";
 import { SITE } from "@consts";
 import { formatLongDate } from "@lib/dates";
 import { type BlogPost, getPublishedPosts } from "@lib/content";
-import { brandLockup, h, ogCanvas, pngResponse, renderOgPng } from "@lib/og";
+import {
+  brandLockup,
+  riverPreview,
+  OG_MUTED,
+  OG_ACCENT,
+  h,
+  ogCanvas,
+  pngResponse,
+  renderOgPng,
+} from "@lib/og";
 
 function getTitleFontSize(title: string) {
   if (title.length <= 20) {
@@ -38,7 +47,7 @@ function renderOgImage(post: BlogPost) {
 
   return renderOgPng(
     ogCanvas(
-      "64px 80px 60px",
+      "60px 76px 30px",
       h(
         "div",
         {
@@ -54,7 +63,7 @@ function renderOgImage(post: BlogPost) {
           {
             style: {
               display: "flex",
-              color: "rgba(250,250,250,0.6)",
+              color: OG_MUTED,
               fontSize: 26,
             },
           },
@@ -64,7 +73,7 @@ function renderOgImage(post: BlogPost) {
       h(
         "div",
         {
-          style: { display: "flex", flexDirection: "column", width: "1000px" },
+          style: { display: "flex", flexDirection: "column", width: "1048px" },
         },
         h(
           "div",
@@ -73,7 +82,7 @@ function renderOgImage(post: BlogPost) {
               display: "flex",
               fontSize: getTitleFontSize(title),
               fontWeight: 700,
-              lineHeight: 1.12,
+              lineHeight: 1.2,
               letterSpacing: "-0.02em",
               wordBreak: "keep-all",
               overflowWrap: "break-word",
@@ -87,7 +96,7 @@ function renderOgImage(post: BlogPost) {
             style: {
               display: "flex",
               marginTop: 28,
-              color: "rgba(250,250,250,0.6)",
+              color: OG_MUTED,
               fontSize: 28,
             },
           },
@@ -99,15 +108,26 @@ function renderOgImage(post: BlogPost) {
         {
           style: {
             display: "flex",
-            gap: 20,
-            color: "#9dbbe3",
-            fontSize: 26,
-            fontWeight: 700,
+            alignItems: "center",
+            justifyContent: "space-between",
           },
         },
-        ...(tags.length > 0 ? tags : ["blog"]).map((tag) =>
-          h("div", { style: { display: "flex" } }, tag),
+        h(
+          "div",
+          {
+            style: {
+              display: "flex",
+              gap: 20,
+              color: OG_ACCENT,
+              fontSize: 26,
+              fontWeight: 700,
+            },
+          },
+          ...(tags.length > 0 ? tags : ["blog"]).map((tag) =>
+            h("div", { style: { display: "flex" } }, tag),
+          ),
         ),
+        riverPreview(312),
       ),
     ),
   );

@@ -1,402 +1,282 @@
 import fs from "node:fs";
 import path from "node:path";
-import { SITE_URL } from "../src/config/site.mjs";
+import sharp from "sharp";
+import { SITE_URL, SITE_LOCALE } from "../src/config/site.mjs";
+import {
+  array,
+  attrs,
+  parseXml,
+  readPages,
+  text,
+  walk,
+} from "./site-output.mjs";
+import { articleSnapshot, checkFeed } from "./feed-check.mjs";
 
-const distDir = process.argv[2] ?? "dist";
-const RSS_MAX_BYTES = 10 * 1024 * 1024;
-const NAVER_SITE_VERIFICATION = "bf086187e0346e29d6a4cc46934cf84a85d74c76";
-const XML_INVALID_CONTROL_CHARS =
-  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
-
-function walkFiles(dir, predicate) {
-  if (!fs.existsSync(dir)) {
-    return [];
-  }
-
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const fullPath = path.join(dir, entry.name);
-
-    if (entry.isDirectory()) {
-      return walkFiles(fullPath, predicate);
-    }
-
-    return predicate(fullPath) ? [fullPath] : [];
-  });
-}
-
-function getTagContent(html, tagName) {
-  return html
-    .match(new RegExp(`<${tagName}[^>]*>([\\s\\S]*?)</${tagName}>`, "i"))?.[1]
-    ?.trim();
-}
-
-function getAttr(tag, attr) {
-  return tag.match(new RegExp(`${attr}=["']([^"']+)["']`, "i"))?.[1]?.trim();
-}
-
-function getMetaContent(html, selector) {
-  const metas = html.match(/<meta\b[^>]*>/gi) ?? [];
-  const [attr, value] = selector;
-  const tag = metas.find((meta) => getAttr(meta, attr) === value);
-
-  return tag ? getAttr(tag, "content") : undefined;
-}
-
-function getLinkHref(html, rel) {
-  const links = html.match(/<link\b[^>]*>/gi) ?? [];
-  const tag = links.find((link) => getAttr(link, "rel") === rel);
-
-  return tag ? getAttr(tag, "href") : undefined;
-}
-
-function getJsonLdScripts(html) {
-  const scripts =
-    html.match(
-      /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi,
-    ) ?? [];
-
-  return scripts.map((script) =>
-    script
-      .replace(/^<script\b[^>]*>/i, "")
-      .replace(/<\/script>$/i, "")
-      .trim(),
-  );
-}
-
-function getJsonLdItems(html) {
-  return getJsonLdScripts(html).flatMap((script) => {
-    const parsed = JSON.parse(script);
-
-    return Array.isArray(parsed) ? parsed : [parsed];
-  });
-}
-
-function isBlogPostHtml(rel) {
-  return (
-    rel.startsWith(`blog${path.sep}`) && rel !== path.join("blog", "index.html")
-  );
-}
-
-function getDistPathFromSiteUrl(value) {
-  const url = new URL(value, SITE_URL);
-  const pathname = decodeURIComponent(url.pathname.replace(/^\/+/, ""));
-
-  return path.join(distDir, pathname);
-}
-
-function isPageUrl(value) {
-  const url = new URL(value, SITE_URL);
-  const lastSegment = url.pathname.split("/").filter(Boolean).at(-1) ?? "";
-
-  return !lastSegment.includes(".");
-}
-
-function hasExpectedPageTrailingSlash(value) {
-  const url = new URL(value, SITE_URL);
-  return (
-    url.pathname === "/" || !isPageUrl(value) || url.pathname.endsWith("/")
-  );
-}
-
-const files = walkFiles(distDir, (file) => file.endsWith(".html"));
-
-if (!fs.existsSync(distDir)) {
-  console.error(
-    `SEO check failed: ${distDir} does not exist. Run the build first.`,
-  );
-  process.exit(1);
-}
-
-if (files.length === 0) {
-  console.error(`SEO check failed: no HTML files found in ${distDir}.`);
-  process.exit(1);
-}
-
-const summary = {
-  files: files.length,
-  missingTitle: 0,
-  missingDescription: 0,
-  invalidCanonical: 0,
-  canonicalMissingTrailingSlash: 0,
-  missingOgTitle: 0,
-  missingOgImage: 0,
-  invalidH1Count: 0,
-  missingLang: 0,
-  invalidJsonLd: 0,
-  missingArticleModifiedTime: 0,
-  invalidBlogPostingDates: 0,
-  missingGeneratedOgImageFile: 0,
-  indexableTagPages: 0,
-  indexable404Pages: 0,
-  tagUrlsInSitemap: 0,
-  sitemapPageUrlsMissingTrailingSlash: 0,
-  blogSitemapUrlsMissingLastmod: 0,
-  missingNaverVerification: 0,
-  missingRss: 0,
-  rssItems: 0,
-  rssContentItems: 0,
-  rssTooLarge: 0,
-  rootRelativeRssUrls: 0,
-  rssPageLinksMissingTrailingSlash: 0,
-  invalidRssXmlChars: 0,
-};
+const root = path.resolve(process.argv[2] ?? "dist");
+const pages = readPages(root);
+const posts = new Map();
+const previews = new Set();
 const failures = [];
+const titles = new Set();
+const descriptions = new Set();
+let archive = [];
 
-for (const file of files) {
-  const html = fs.readFileSync(file, "utf8");
-  const rel = path.relative(distDir, file);
-  const title = getTagContent(html, "title");
-  const description = getMetaContent(html, ["name", "description"]);
-  const canonical = getLinkHref(html, "canonical");
-  const ogTitle = getMetaContent(html, ["property", "og:title"]);
-  const ogImage = getMetaContent(html, ["property", "og:image"]);
-  const robots = getMetaContent(html, ["name", "robots"]) ?? "";
-  const naverVerification = getMetaContent(html, [
-    "name",
-    "naver-site-verification",
-  ]);
-  const articlePublishedTime = getMetaContent(html, [
-    "property",
-    "article:published_time",
-  ]);
-  const articleModifiedTime = getMetaContent(html, [
-    "property",
-    "article:modified_time",
-  ]);
-  const lang = html.match(/<html\b[^>]*\blang=["']([^"']+)["']/i)?.[1];
-  const h1Count = (html.match(/<h1\b/gi) ?? []).length;
-  const jsonLdScripts = getJsonLdScripts(html);
-  let jsonLdItems = [];
+const check = (file, message) => failures.push({ file, problems: [message] });
+const siteUrl = (pathname) => new URL(pathname, SITE_URL).href;
+const naverVerification = "bf086187e0346e29d6a4cc46934cf84a85d74c76";
+
+if (!pages.size) throw new Error("No generated HTML. Build the site first.");
+
+for (const { relative, nodes, url } of pages.values()) {
   const problems = [];
-
-  if (!title) {
-    summary.missingTitle += 1;
-    problems.push("missing title");
-  }
-
-  if (!description) {
-    summary.missingDescription += 1;
-    problems.push("missing meta description");
-  }
-
-  if (!canonical || !canonical.startsWith(SITE_URL)) {
-    summary.invalidCanonical += 1;
-    problems.push("invalid canonical");
-  } else if (!hasExpectedPageTrailingSlash(canonical)) {
-    summary.canonicalMissingTrailingSlash += 1;
-    problems.push("canonical is missing trailing slash");
-  }
-
-  if (!ogTitle) {
-    summary.missingOgTitle += 1;
-    problems.push("missing og:title");
-  }
-
-  if (!ogImage) {
-    summary.missingOgImage += 1;
-    problems.push("missing og:image");
-  }
-
-  if (h1Count !== 1) {
-    summary.invalidH1Count += 1;
-    problems.push(`expected 1 h1, got ${h1Count}`);
-  }
-
-  if (lang !== "ko") {
-    summary.missingLang += 1;
-    problems.push("missing html lang=ko");
-  }
-
-  for (const script of jsonLdScripts) {
+  const observed = nodes.map((node) => ({ tag: node.tagName, ...attrs(node) }));
+  const meta = (name) =>
+    observed.find(
+      (node) =>
+        node.tag === "meta" && (node.name === name || node.property === name),
+    )?.content;
+  const link = (rel) =>
+    observed.find((node) => node.tag === "link" && node.rel === rel);
+  const canonical = link("canonical")?.href;
+  const title = text(nodes.find((node) => node.tagName === "title")).trim();
+  const description = meta("description")?.trim();
+  const image = meta("og:image");
+  const home = relative === "index.html";
+  const post = relative.startsWith("blog/") && relative !== "blog/index.html";
+  const noindex = relative.startsWith("tags/") || relative === "404.html";
+  const h1 = nodes.filter((node) => node.tagName === "h1");
+  const structured = [];
+  for (const node of nodes) {
+    if (node.tagName !== "script" || attrs(node).type !== "application/ld+json")
+      continue;
     try {
-      JSON.parse(script);
+      structured.push(...array(JSON.parse(text(node))));
     } catch {
-      summary.invalidJsonLd += 1;
       problems.push("invalid JSON-LD");
-      break;
     }
   }
-
-  try {
-    jsonLdItems = getJsonLdItems(html);
-  } catch {
-    jsonLdItems = [];
+  const schema = (type) => structured.find((item) => item?.["@type"] === type);
+  if (structured.some((item) => item?.["@context"] !== "https://schema.org"))
+    problems.push("invalid schema context");
+  if (h1.length !== 1 || !text(h1[0]).trim())
+    problems.push("expected one nonempty h1");
+  if (observed.find((node) => node.tag === "html")?.lang !== "ko")
+    problems.push("expected lang=ko");
+  if (
+    !title ||
+    !description ||
+    [title, description].some((value) => value?.includes("\uFFFD"))
+  )
+    problems.push("missing or damaged title or description");
+  if (!noindex) {
+    if (titles.has(title)) problems.push("duplicate page title");
+    if (descriptions.has(description))
+      problems.push("duplicate page description");
+    titles.add(title);
+    descriptions.add(description);
   }
-
-  if (isBlogPostHtml(rel)) {
-    const blogPosting = jsonLdItems.find(
-      (item) => item?.["@type"] === "BlogPosting",
+  if (
+    canonical !== url.href ||
+    !canonical?.endsWith("/") ||
+    observed.filter((n) => n.rel === "canonical").length !== 1
+  )
+    problems.push(
+      "expected one self-referential canonical URL with a trailing slash",
     );
-
-    if (!articleModifiedTime) {
-      summary.missingArticleModifiedTime += 1;
-      problems.push("missing article:modified_time");
-    }
-
+  const robots =
+    meta("robots")
+      ?.split(",")
+      .map((val) => val.trim()) ?? [];
+  if (
+    !robots.includes("follow") ||
+    robots.includes("noindex") !== noindex ||
+    (!noindex &&
+      (!robots.includes("index") ||
+        !robots.includes("max-image-preview:large")))
+  )
+    problems.push("unexpected crawler directives");
+  if (
+    link("alternate")?.href !== siteUrl("/rss.xml") ||
+    link("alternate")?.type !== "application/rss+xml"
+  )
+    problems.push("missing RSS discovery link");
+  for (const prefix of ["og", "twitter"]) {
     if (
-      !blogPosting?.datePublished ||
-      !blogPosting?.dateModified ||
-      blogPosting.datePublished !== articlePublishedTime ||
-      blogPosting.dateModified !== articleModifiedTime
-    ) {
-      summary.invalidBlogPostingDates += 1;
-      problems.push("BlogPosting dates do not match article meta");
-    }
-
-    if (ogImage?.startsWith(`${SITE_URL}og/blog/`)) {
-      const ogImagePath = getDistPathFromSiteUrl(ogImage);
-
-      if (!fs.existsSync(ogImagePath)) {
-        summary.missingGeneratedOgImageFile += 1;
-        problems.push("generated og:image file is missing");
-      }
-    } else {
-      summary.missingGeneratedOgImageFile += 1;
-      problems.push("blog post must use generated og:image");
-    }
+      meta(`${prefix}:title`) !== title ||
+      meta(`${prefix}:description`) !== description ||
+      meta(`${prefix}:url`) !== canonical ||
+      meta(`${prefix}:image`) !== image ||
+      !meta(`${prefix}:image:alt`)
+    )
+      problems.push(`inconsistent ${prefix} preview`);
   }
+  const expectedImage = post
+    ? siteUrl(`/og${url.pathname.slice(0, -1)}.png`)
+    : siteUrl("/og.png");
+  if (
+    image !== expectedImage ||
+    meta("og:image:type") !== "image/png" ||
+    meta("og:image:width") !== "1200" ||
+    meta("og:image:height") !== "630" ||
+    meta("twitter:card") !== "summary_large_image" ||
+    meta("og:locale") !== "ko_KR" ||
+    meta("og:type") !== (post ? "article" : "website")
+  )
+    problems.push("invalid preview URL, dimensions, language or type");
+  previews.add(expectedImage);
 
-  if (rel.startsWith(`tags${path.sep}`) && !robots.includes("noindex")) {
-    summary.indexableTagPages += 1;
-    problems.push("tag page is indexable");
+  if (home) {
+    if (meta("naver-site-verification") !== naverVerification)
+      problems.push("missing Naver verification");
+    const website = schema("WebSite");
+    if (
+      website?.url !== SITE_URL ||
+      website?.inLanguage !== SITE_LOCALE ||
+      !website?.publisher?.sameAs?.length ||
+      website?.name !== meta("og:site_name")
+    )
+      problems.push("invalid WebSite identity");
+  } else if (relative !== "404.html") {
+    const crumbs = schema("BreadcrumbList")?.itemListElement;
+    if (
+      crumbs?.[0]?.item !== SITE_URL ||
+      crumbs.at(-1)?.item !== canonical ||
+      crumbs.some((item, index) => !item.name || item.position !== index + 1)
+    )
+      problems.push("invalid breadcrumb path");
   }
-
-  if (rel === "404.html" && !robots.includes("noindex")) {
-    summary.indexable404Pages += 1;
-    problems.push("404 page is indexable");
+  if (relative === "blog/index.html") {
+    archive = observed
+      .filter((node) => node.tag === "a" && node.class === "post-link")
+      .map((node) => siteUrl(node.href));
+    if (schema("CollectionPage")?.url !== canonical)
+      problems.push("invalid article collection");
   }
-
-  if (rel === "index.html" && naverVerification !== NAVER_SITE_VERIFICATION) {
-    summary.missingNaverVerification += 1;
-    problems.push("missing naver site verification");
-  }
-
-  if (problems.length > 0) {
-    failures.push({ file: rel, problems });
-  }
-}
-
-for (const sitemap of walkFiles(
-  distDir,
-  (file) => path.basename(file).startsWith("sitemap-") && file.endsWith(".xml"),
-)) {
-  const xml = fs.readFileSync(sitemap, "utf8");
-  const tagUrls =
-    xml.match(/<loc>https:\/\/ks1ksi\.io\/tags(?:\/[^<]*)?<\/loc>/g) ?? [];
-  const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
-    (match) => match[1],
-  );
-  const entries = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(
-    (match) => match[1],
-  );
-
-  summary.tagUrlsInSitemap += tagUrls.length;
-  summary.sitemapPageUrlsMissingTrailingSlash += urls.filter(
-    (url) =>
-      url.startsWith(SITE_URL) &&
-      isPageUrl(url) &&
-      !hasExpectedPageTrailingSlash(url),
-  ).length;
-  summary.blogSitemapUrlsMissingLastmod += entries.filter((entry) => {
-    const loc = entry.match(/<loc>([^<]+)<\/loc>/)?.[1] ?? "";
-
-    return (
-      loc.startsWith(`${SITE_URL}blog/`) &&
-      loc !== `${SITE_URL}blog/` &&
-      !/<lastmod>[^<]+<\/lastmod>/.test(entry)
+  if (post) {
+    const data = schema("BlogPosting");
+    const published = meta("article:published_time");
+    const modified = meta("article:modified_time");
+    if (
+      !published ||
+      !modified ||
+      data?.datePublished !== published ||
+      data?.dateModified !== modified ||
+      !(Date.parse(modified) >= Date.parse(published))
+    )
+      problems.push("invalid or mismatched article dates");
+    if (
+      data?.url !== canonical ||
+      data?.mainEntityOfPage?.["@id"] !== canonical ||
+      data?.headline !== text(h1[0]).trim() ||
+      data?.description !== description ||
+      data?.image !== image ||
+      data?.inLanguage !== SITE_LOCALE ||
+      data?.author?.name !== meta("author") ||
+      data?.publisher?.["@id"] !== siteUrl("#author") ||
+      data?.isPartOf?.["@id"] !== siteUrl("#website")
+    )
+      problems.push("BlogPosting must match visible article and metadata");
+    const article = nodes.find(
+      (node) =>
+        node.tagName === "article" && "data-pagefind-body" in attrs(node),
     );
-  }).length;
+    if (article && data)
+      posts.set(canonical, { data, snapshot: articleSnapshot(article) });
+    else problems.push("missing article or BlogPosting");
+  }
+  if (problems.length) failures.push({ file: relative, problems });
 }
 
-const rssPath = path.join(distDir, "rss.xml");
-if (!fs.existsSync(rssPath)) {
-  summary.missingRss = 1;
-  failures.push({ file: "rss.xml", problems: ["missing RSS feed"] });
-} else {
-  const rssXml = fs.readFileSync(rssPath, "utf8");
-  summary.rssItems = (rssXml.match(/<item>/g) ?? []).length;
-  summary.rssContentItems = (rssXml.match(/<content:encoded>/g) ?? []).length;
-  summary.rootRelativeRssUrls = (
-    rssXml.match(/\s(?:href|src)=&quot;\/(?!\/)/g) ?? []
-  ).length;
-  summary.rssPageLinksMissingTrailingSlash = [
-    ...rssXml.matchAll(/<link>(https:\/\/ks1ksi\.io\/[^<]*)<\/link>/g),
-  ].filter(
-    (match) => isPageUrl(match[1]) && !hasExpectedPageTrailingSlash(match[1]),
-  ).length;
-  summary.invalidRssXmlChars = (
-    rssXml.match(XML_INVALID_CONTROL_CHARS) ?? []
-  ).length;
+if (
+  !posts.size ||
+  posts.size !== archive.length ||
+  posts.size !== new Set(archive).size ||
+  archive.some((url) => !posts.has(url))
+)
+  check(
+    "blog/index.html",
+    "archive must link to all published articles exactly once",
+  );
 
-  if (Buffer.byteLength(rssXml) >= RSS_MAX_BYTES) {
-    summary.rssTooLarge = 1;
-    failures.push({
-      file: "rss.xml",
-      problems: ["RSS feed is 10MB or larger"],
-    });
-  }
-
-  if (summary.rssItems === 0 || summary.rssContentItems !== summary.rssItems) {
-    failures.push({
-      file: "rss.xml",
-      problems: ["RSS items must include full content"],
-    });
-  }
-
-  if (summary.rootRelativeRssUrls > 0) {
-    failures.push({
-      file: "rss.xml",
-      problems: ["RSS content contains root-relative URLs"],
-    });
-  }
-
-  if (summary.rssPageLinksMissingTrailingSlash > 0) {
-    failures.push({
-      file: "rss.xml",
-      problems: ["RSS page links are missing trailing slash"],
-    });
-  }
-
-  if (summary.invalidRssXmlChars > 0) {
-    failures.push({
-      file: "rss.xml",
-      problems: ["RSS content contains invalid XML characters"],
-    });
+const sitemaps = walk(root).filter((file) => /sitemap-\d+\.xml$/.test(file));
+const index = parseXml(
+  fs.readFileSync(path.join(root, "sitemap-index.xml"), "utf8"),
+).sitemapindex;
+const listed = new Set(array(index.sitemap).map((item) => item.loc));
+const listedPosts = new Set();
+if (!listed.size || listed.size !== sitemaps.length)
+  check("sitemap-index.xml", "invalid sitemap index");
+for (const file of sitemaps) {
+  if (!listed.has(siteUrl(path.basename(file))))
+    check(file, "not referenced by sitemap index");
+  const xml = parseXml(fs.readFileSync(file, "utf8"));
+  for (const { loc, lastmod } of array(xml.urlset.url)) {
+    if (
+      !loc.startsWith(SITE_URL) ||
+      !loc.endsWith("/") ||
+      loc.startsWith(siteUrl("/tags/"))
+    )
+      check(file, `invalid sitemap URL: ${loc}`);
+    if (!posts.has(loc)) continue;
+    if (
+      listedPosts.has(loc) ||
+      Date.parse(lastmod) !== Date.parse(posts.get(loc).data.dateModified)
+    )
+      check(file, `repeated post or mismatched lastmod: ${loc}`);
+    listedPosts.add(loc);
   }
 }
+if (listedPosts.size !== posts.size)
+  check("sitemap-index.xml", "some articles are missing");
 
-console.log(
-  JSON.stringify({ summary, failures: failures.slice(0, 25) }, null, 2),
+const feed = checkFeed(
+  fs.readFileSync(path.join(root, "rss.xml"), "utf8"),
+  posts,
+  archive,
 );
+failures.push(...feed.failures);
 
-const hardFailures =
-  summary.missingTitle +
-  summary.missingDescription +
-  summary.invalidCanonical +
-  summary.canonicalMissingTrailingSlash +
-  summary.missingOgTitle +
-  summary.missingOgImage +
-  summary.invalidH1Count +
-  summary.missingLang +
-  summary.invalidJsonLd +
-  summary.missingArticleModifiedTime +
-  summary.invalidBlogPostingDates +
-  summary.missingGeneratedOgImageFile +
-  summary.indexableTagPages +
-  summary.indexable404Pages +
-  summary.tagUrlsInSitemap +
-  summary.sitemapPageUrlsMissingTrailingSlash +
-  summary.blogSitemapUrlsMissingLastmod +
-  summary.missingNaverVerification +
-  summary.missingRss +
-  summary.rssTooLarge +
-  (summary.rssItems === 0 || summary.rssContentItems !== summary.rssItems
-    ? 1
-    : 0) +
-  summary.rootRelativeRssUrls +
-  summary.rssPageLinksMissingTrailingSlash +
-  summary.invalidRssXmlChars;
-
-if (hardFailures > 0) {
-  process.exit(1);
+// A changed renderer can export a valid 1200x630 PNG while clipping the
+// right and bottom content. Verify the actual pixels around all four edges.
+for (const url of previews) {
+  const file = path.join(root, decodeURIComponent(new URL(url).pathname));
+  try {
+    const image = sharp(file);
+    const { width, height, format } = await image.metadata();
+    if (format !== "png" || width !== 1200 || height !== 630)
+      throw new Error("expected a 1200x630 PNG");
+    const rgb = await image.removeAlpha().raw().toBuffer();
+    let blank = true;
+    for (let y = 0; y < height; y += 3) {
+      for (let x = 0; x < width; x += 3) {
+        const i = (y * width + x) * 3;
+        if (rgb[i] === rgb[0] && rgb[i + 1] === rgb[1] && rgb[i + 2] === rgb[2])
+          continue;
+        if (x < 16 || y < 16 || width - x < 16 || height - y < 16)
+          throw new Error("clipped preview content");
+        blank = false;
+      }
+    }
+    if (blank) throw new Error("blank preview");
+  } catch (error) {
+    check(url, error.message);
+  }
 }
+console.log(
+  JSON.stringify(
+    {
+      summary: {
+        files: pages.size,
+        posts: posts.size,
+        previews: previews.size,
+        sitemapPosts: listedPosts.size,
+        rss: feed.summary,
+      },
+      failureCount: failures.length,
+      failures: failures.slice(0, 25),
+    },
+    null,
+    2,
+  ),
+);
+if (failures.length) process.exitCode = 1;

@@ -47,6 +47,15 @@ for (const route of ["/", "/blog/"])
       }, y);
       await page.waitForFunction((y) => scrollY === y, y);
       const header = await page.locator(".site-header").boundingBox();
+      const bg = await page
+        .locator(".site-header")
+        .evaluate((element) =>
+          getComputedStyle(element)
+            .backgroundColor.match(/\d+/g)
+            .map(Number)
+            .slice(0, 3),
+        );
+      assert.equal(bg.length, 3);
       const index = await page.locator("main h3 a").evaluateAll((links) =>
         links.findIndex((link) => {
           const r = link.getBoundingClientRect();
@@ -162,7 +171,6 @@ for (const route of ["/", "/blog/"])
           .toBuffer();
         let sum = 0,
           ink = 0;
-        const bg = colorScheme === "light" ? [255, 255, 255] : [15, 15, 16];
         for (let j = 0; j < pixel.length; j++) {
           sum += Math.abs(pixel[j] - baseline[j]);
           if (Math.abs(pixel[j] - bg[j % 3]) > 40) ink++;

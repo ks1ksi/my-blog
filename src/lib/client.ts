@@ -1,5 +1,6 @@
-import { navigate } from "astro:transitions/client";
 import { initBlogIndexState, restoreBlogIndexState } from "./blog-index-state";
+import { registerFontRecovery } from "./client/font-recovery";
+import { saveReloadPosition } from "./client/scroll-restoration";
 import { enhanceCodeBlocks, copyCode } from "./client/code-copy";
 import {
   prepareNavigationFont,
@@ -13,12 +14,13 @@ import {
   closeSearch,
   getSearchDialog,
   handleSearchClose,
-  handleSearchEscape,
+  handleSearchKey,
   handleSearchPreloadIntent,
   openSearch,
+  swapWithSearch,
 } from "./client/search";
 import {
-  handleSystemThemeChange,
+  registerThemeControls,
   initializeTheme,
   prepareTheme,
   selectTheme,
@@ -84,23 +86,9 @@ function handleDocumentClick(event: MouseEvent) {
     return;
   }
 
-  if (event.target.closest(".pagefind-ui__result-link")) {
-    closeSearch({ restoreFocus: false });
-    return;
-  }
-
-  const searchResult = event.target.closest<HTMLElement>(
-    ".pagefind-ui__result",
-  );
-  if (searchResult && !event.target.closest("a, button, input")) {
-    const link = searchResult.querySelector<HTMLAnchorElement>(
-      ".pagefind-ui__result-link",
-    );
-    if (link?.href) {
-      event.preventDefault();
+  if (event.target.closest(".search-result")) {
+    if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
       closeSearch({ restoreFocus: false });
-      void navigate(link.href);
-    }
     return;
   }
 
@@ -109,14 +97,17 @@ function handleDocumentClick(event: MouseEvent) {
 }
 
 function handleDocumentKeydown(event: KeyboardEvent) {
-  if (handleSearchEscape(event)) return;
+  if (event.defaultPrevented || event.isComposing || handleSearchKey(event))
+    return;
   if (
     event.target instanceof Element &&
     event.target.closest(EDITABLE_SELECTOR)
   )
     return;
 
-  const isSlashShortcut = event.key === "/";
+  if (document.querySelector("dialog[open]")) return;
+  const isSlashShortcut =
+    event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey;
   const isSearchShortcut =
     (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k";
   if (!isSlashShortcut && !isSearchShortcut) return;
@@ -130,6 +121,7 @@ export function registerGlobalUi() {
   if (window.__ks1ksiBlogUi.registered) return;
   window.__ks1ksiBlogUi.registered = true;
 
+  window.addEventListener("beforeunload", saveReloadPosition);
   document.addEventListener("click", handleDocumentClick);
   document.addEventListener("toggle", storeTableOfContentsState, true);
   document.addEventListener("keydown", handleDocumentKeydown);
@@ -137,6 +129,9 @@ export function registerGlobalUi() {
   document.addEventListener("focusin", handleSearchPreloadIntent);
   document.addEventListener("astro:after-swap", initializeTheme);
   document.addEventListener("astro:before-preparation", (event) => {
+    // Dismiss the old page's dialog now. History can update the URL well
+    // before the DOM swaps, during which the reader can start a new search.
+    closeSearch({ restoreFocus: false });
     const load = event.loader;
     event.loader = async () => {
       await load();
@@ -145,7 +140,6 @@ export function registerGlobalUi() {
     };
   });
   document.addEventListener("astro:before-swap", (event) => {
-    closeSearch({ restoreFocus: false });
     // The router replaces root attributes before restoring scroll. Keep the
     // incoming document in the chosen theme throughout that synchronous swap.
     prepareTheme(event.newDocument);
@@ -155,13 +149,12 @@ export function registerGlobalUi() {
     const swap = event.swap;
     event.swap = () => {
       commitNavigationFont(event.newDocument);
-      swap();
+      swapWithSearch(event.newDocument, swap);
     };
   });
   document.addEventListener("astro:page-load", initializePage);
   document.addEventListener("close", handleSearchClose, true);
-  window
-    .matchMedia("(prefers-color-scheme: dark)")
-    .addEventListener("change", handleSystemThemeChange);
+  registerFontRecovery();
+  registerThemeControls();
   initializePage();
 }

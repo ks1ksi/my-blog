@@ -1,125 +1,75 @@
 # Blog interface
 
-Use Astro-rendered HTML and shared CSS tokens in `src/styles/tokens.css`. The small `global.css` entry imports
-tokens, base, layout, article, search, and responsive rules in a fixed order.
-Keep introductions factual: the author's name, role, and existing stack. Avoid
-slogans or invented descriptions of the author's work.
+The interface uses Astro-rendered HTML and the ordered style imports in
+`src/styles/global.css`. Shared roles live in `src/styles/tokens.css`.
 
-## Color and interaction
+## Visual language
 
-Neutral zinc grays on white (light) and near-black `#0f0f10` (dark), with one
-ink-navy accent (`#284b7a` / `#9dbbe3`) for links, hover and focus only. Body text,
-secondary text, borders, accents, visited links, and focus indicators have
-separate roles.
+The home page introduces Seungil Kim, the existing role and technology stack,
+four topic links, five recent posts and contact links. A pixel illustration
+of Seoul and the river shares its geometry with the social previews. The sky,
+lights and water change with the color scheme. The SVG needs no network
+request or client script.
 
-Shape: separate content with whitespace rather than rules and outlined boxes.
-Groups of links (home topics, tags, footer) are plain text links, and tags
-are always written `#tag`: in post cards, under article titles and on the tag
-index. Only panels get a surface: table of contents, code and post navigation
-are borderless rounded surfaces. Article images take the same radius with a
-faint inset hairline. Hairlines remain under the sticky header, above the
-footer, between list rows and in tables. Internal links have no ↗ marker; it is
-reserved for external links. Disclosures (table of contents, comments) use a thin chevron, not the
-browser's triangle. In dark mode article images are dimmed to 86% brightness, and raised layers
-(search dialog, theme menu) use the surface color one step above the page.
-Comments load a site-coloured Giscus theme from `/giscus/{light,dark}.css`.
-Inline code is a chip without the typography plugin's backticks. Code uses
-JetBrains Mono (Latin, one weight, fetched only on pages with code) without
-ligatures, so `++` and `->` read as typed.
+| Role | Light | Dark |
+| --- | --- | --- |
+| Page and sticky header | `#fdfdfb` | `#10191c` |
+| Raised panel | `#ffffff` | `#172529` |
+| Text | `#354245` | `#d4e1e0` |
+| Heading | `#152527` | `#f1f8f6` |
+| Secondary text | `#5d6d6d` | `#a3b7b5` |
+| Links and focus | `#096c5c` | `#7ddabd` |
 
-Post lists and search results separate rows with a hairline. Search highlights
-the matched words with a tinted background only, and its excerpts skip the post
-title and KaTeX's hidden MathML copy. Code blocks use GitHub-like token
-colors (`--astro-code-*`) on the muted surface inside a hairline frame. A
-header row, split from the code by a rule, holds the language label and a quiet
-icon copy control. Lines are 1.6 high, 14px (13px below 640px).
+The mark is defined in `src/lib/brand.ts`. The header, tab icons, Apple touch
+icon and Open Graph cards share the path. The cards use a 1200 by 630
+border-box canvas. Preserve its edge clearance when adjusting the title,
+date, tags or illustration. The Giscus styles under `public/giscus/` mirror
+the site palette.
 
-Scale tokens in `tokens.css` (use these instead of literal values):
+## Typography and layout
 
-- Type: `--text-xs` 13 / `sm` 14 / `md` 15 / `base` 16 / `lg` 18 / `xl` 20 /
-  `2xl` 24 px, `--text-display` for page and article titles, `--text-hero` for
-  the home name. Article body text keeps its 17px reading size.
-- Weight: `--weight-regular` 400, `--weight-medium` 500, `--weight-bold` 650.
-- Tracking: `--tracking-tight` for headings, `--tracking-display` for large titles.
-- Radius: `--radius-sm` 6px controls, `--radius` 12px panels, `--radius-lg` 16px
-  dialogs.
+- Pretendard supplies the local variable faces. The build separates common
+  Latin characters, navigation, dialog text and client feedback from each
+  page's remaining glyphs. A downloaded face is decoded before navigation
+  when possible. A 600 ms deadline keeps navigation usable on slow links.
+- Regular, medium and bold weights are 400, 500 and 680. Article text uses
+  17px at the default desktop size and 16px on narrow screens, with units
+  relative to the reader's font setting.
+- Korean runs wrap at word boundaries. Long URLs and inline code can break
+  within a word. Code blocks use JetBrains Mono for Latin and page fonts for
+  Korean. Tabs and whitespace are preserved. Only the source scrolls sideways.
+- The page container spans up to 64rem. The article container spans up to
+  52rem including gutters. Keep its breakpoints in sync with the image
+  `sizes` attribute in `src/lib/markdown.ts`.
+- Wide lists pair dates and tags with the title and summary. Narrow lists
+  stack metadata above each title. The title link covers the row, with
+  separate tag links. Visited links use a distinct text color.
+- Figures have intrinsic dimensions, responsive variants and descriptive
+  alternatives. A lead image can load early. Unlinked figures with alt text
+  open in a dialog, retaining the current preview until the full image loads.
 
-- Current navigation: server-rendered `aria-current`, strong text color
-  and underline. The header is replaced during Astro navigation so this stays current.
-- Article links and search results: browser-native `:visited` uses muted gray
-  (`#52525b` light, `#a1a1aa` dark), with the saturated accent reserved for hover
-  and focus. Body reference links use the same visited color. Navigation, table
-  of contents, and in-page anchors keep their normal color after a visit.
-  Card titles take the accent and an underline on hover or focus. No application
-  visit history.
-- Keyboard focus: a 3px outline, including a full-card outline for article links.
-  The search field instead turns its border to the accent with a 1px ring, so
-  the open dialog does not show a doubled frame.
-- Expanded years: a minus sign; collapsed years have a plus sign.
-- Hash targets: heading/section outline, with CSS scroll padding below the header.
-- Theme selection: a sun/moon icon opens a native HTML `popover="auto"` with
-  Light / Dark / System choices, labeled 라이트 모드 / 다크 모드 / 시스템 설정.
-  The selected option has a check mark and `aria-pressed`; choosing an option
-  restores focus to the trigger. The browser handles Escape and outside clicks.
-  Search uses a native dialog with Pagefind.
-- Table of contents: native details, initially collapsed, honoring the existing
-  session preference. Navigation/scroll restoration belongs to Astro ClientRouter.
-- Reduced motion: suppress decorative transitions and animations.
+## Interaction
 
-Automated token tests cover body, strong, secondary, accent, and visited text
-on page, standard, muted, hover, and pressed surfaces in both themes. These text
-pairs meet 4.5:1; focus and strong control boundaries meet 3:1. The 2026-10-03
-hardening slightly deepens the light secondary color and lightens the dark one
-to retain that contrast on pressed surfaces as well. This is a token-level
-regression guard, not a substitute for rendered-page accessibility checks.
-The search placeholder uses the secondary text color at full opacity.
-Visited links contrast with the page background at 5.49:1 in light mode and
-8.33:1 in dark mode, and remain above 4.5:1 on hover/pressed card backgrounds.
+- The first Tab reaches the skip link. Current navigation has an underline.
+  Focus is visible on links, disclosure controls, buttons and code blocks.
+- The theme picker offers 라이트 모드, 다크 모드 and 시스템 설정. It follows the
+  system in automatic mode, synchronizes across tabs and uses an in-memory
+  fallback when storage is blocked. Browsers without the popover API use an
+  explicit disclosure with Escape and outside-click dismissal.
+- Archive years and article outlines use native details/summary controls.
+  Empty storage leaves the latest two years expanded. The outline is based on
+  heading depth and handles skipped levels.
+- The search field exists before the index loads. Composition events protect
+  Korean typing. Only the latest query may update results. The result list
+  scrolls independently when a phone keyboard changes the visual viewport.
+- Images support keyboard opening, close, Escape, a separate tab, and toggling
+  between fit and full size. Link-wrapped images keep their original behavior.
+- The header stays on an opaque background throughout a page swap. Body and
+  link colors change together. Reduced-motion preferences disable transitions.
 
-## Layout
+## Checks
 
-Use one column for posts. Distinguish page titles, article titles, section titles,
-and metadata through type size and spacing. Page content has a 64rem maximum
-container, articles 52rem, with 1rem mobile gutters. Header controls are at least
-44px high; smaller inline tags retain spacing from neighboring controls.
-
-## Brand mark
-
-The header shows the handle `ks1ksi` beside a mark: a lowercase "k" whose stem
-carries the flag of a "1", drawn as round-capped strokes on a rounded square.
-`src/lib/brand.ts` holds the path, and every rendering derives from it. The header
-draws it inline in the theme's strong text color. `/favicon.svg` follows the
-browser theme. `/favicon.ico` and `/apple-touch-icon.png` use the dark square.
-`/og.png` and the per-post `/og/blog/*.png` cards use the inverted square on the
-dark background. All of these are generated at build time, so changing the
-path updates every one of them.
-
-## Verification on 2026-10-03
-
-Against `ec74dcb218e54e65bac3f764fcf1b3e96144ba10`:
-
-- All 335 HTML routes and the normalized bodies of all 283 articles are unchanged.
-  Canonical/Open Graph metadata, crawl directives, 285 sitemap URLs, 50 RSS items,
-  and 283 indexed articles remain intact.
-- Lint, Astro type checks, 11 content tests, production build, SEO checks, and
-  12,106 local-reference checks pass.
-- Home CSS: 122,047 to 112,077 bytes; gzip: 26,669 to 25,147 bytes.
-  Shared UI JavaScript: 7,277 to 6,782 bytes; gzip: 2,830 to 2,672 bytes.
-  These are same-machine file-size comparisons, not Core Web Vitals measurements.
-- Chrome visual checks cover light/dark themes, 320px/390px layouts, search,
-  visited results, active navigation, native disclosures, and article anchors.
-  Theme checks also cover the selected option, focus return, Escape dismissal,
-  system preference, and popover bounds at 320px.
-  The RAID section lands 96px below the top at 390px viewport width.
-
-A physical Samsung Internet device is unavailable. No browser-specific branches
-or manual history/scroll restoration have been reintroduced.
-
-## Theme control references
-
-- [shadcn/ui mode toggle](https://ui.shadcn.com/docs/dark-mode/vite): sun/moon
-  trigger and Light / Dark / System choices. Use the interaction pattern without
-  adding React or component-library dependencies.
-- [Apple's Korean appearance terminology](https://support.apple.com/ko-kr/guide/mac-help/mchl52e1c2d2/mac).
-- [MDN popover](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/popover):
-  browser-managed opening, Escape, and outside-click dismissal.
+See the [release guide](quality-and-release.md) for the browser suite, layout
+audit, header filmstrips, generated output validation and deployment identity.
+The dated design and performance notes in this directory describe earlier
+revisions.

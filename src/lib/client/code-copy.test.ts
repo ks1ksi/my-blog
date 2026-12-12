@@ -28,6 +28,18 @@ describe("code copy feedback", () => {
     expect(button().textContent).toBe("복사");
   });
 
+  it("keeps whitespace, Unicode comments and controls separate from the code", async () => {
+    const pre = document.querySelector("pre")!;
+    expect(pre.contains(button())).toBe(false);
+    expect(pre.tabIndex).toBe(0);
+    pre.querySelector("code")!.textContent = "    // 한글  \n";
+    const write = vi
+      .spyOn(navigator.clipboard, "writeText")
+      .mockResolvedValue();
+    await copyCode(button());
+    expect(write).toHaveBeenCalledWith("    // 한글  ");
+  });
+
   it("reports rejection and allows a successful second attempt", async () => {
     const write = vi
       .spyOn(navigator.clipboard, "writeText")

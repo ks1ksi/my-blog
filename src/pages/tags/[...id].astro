@@ -23,7 +23,7 @@ type Props = {
 
 const { id } = Astro.params;
 const { posts } = Astro.props as Props;
-const title = `태그: ${id}`;
+const title = `#${id} 태그 글 모음`;
 const description = `${id} 태그가 달린 Seungil Kim 블로그 글 ${posts.length}개.`;
 const jsonLd = createBreadcrumbJsonLd([
   { name: "홈", url: getCanonicalUrl("/") },

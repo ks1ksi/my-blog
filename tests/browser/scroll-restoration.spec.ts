@@ -1,3 +1,4 @@
+import { openScrollableArchive } from "./archive";
 import { expect, test, type Page } from "@playwright/test";
 
 async function waitForArchive(page: Page) {
@@ -10,13 +11,26 @@ async function waitForArchive(page: Page) {
   });
 }
 
-for (const reloadY of [0, 480]) {
-  test(`reload preserves current scroll ${reloadY} instead of the last Back position`, async ({
+for (const { reloadY, blocked } of [
+  { reloadY: 0, blocked: false },
+  { reloadY: 480, blocked: false },
+  { reloadY: 480, blocked: true },
+]) {
+  test(`reload preserves current scroll ${reloadY} instead of the last Back position (storage ${blocked ? "blocked" : "available"})`, async ({
     page,
   }) => {
+    if (blocked) {
+      await page.addInitScript(() => {
+        Object.defineProperty(window, "sessionStorage", {
+          configurable: true,
+          get() {
+            throw new DOMException("Blocked", "SecurityError");
+          },
+        });
+      });
+    }
     // Use the archive, waiting for its fonts and disclosure layout.
-    await page.goto("/blog/");
-    await waitForArchive(page);
+    await openScrollableArchive(page);
     await page.evaluate(() => window.scrollTo(0, 1200));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(1200);
 
@@ -39,9 +53,7 @@ for (const reloadY of [0, 480]) {
     expect(backY).toBeGreaterThan(800);
 
     await page.evaluate((y) => {
-      // Model a pull-to-refresh before Astro receives scrollend (or its
-      // fallback scroll timer). Do not alter history state: leave the real
-      // Back position stale, as it is during the reported mobile race.
+      // Model a pull-to-refresh before any scroll listeners run.
       const delayScrollSave = (event: Event) =>
         event.stopImmediatePropagation();
       window.addEventListener("scroll", delayScrollSave, true);
@@ -63,7 +75,8 @@ for (const reloadY of [0, 480]) {
     // anchoring can adjust the viewport again during the DOM swap.
     await page.evaluate(() => {
       window.addEventListener("popstate", (event) => {
-        sessionStorage.setItem("test:traversal-y", String(event.state.scrollY));
+        (window as Window & { traversalY?: number }).traversalY =
+          event.state.scrollY;
       });
     });
     await page.goForward();
@@ -72,8 +85,10 @@ for (const reloadY of [0, 480]) {
     await expect(page).toHaveURL(/\/blog\/$/);
     await waitForArchive(page);
     expect(
-      await page.evaluate(() => sessionStorage.getItem("test:traversal-y")),
-    ).toBe(String(reloadedY));
+      await page.evaluate(
+        () => (window as Window & { traversalY?: number }).traversalY,
+      ),
+    ).toBe(reloadedY);
     await expect
       .poll(() => page.evaluate((y) => Math.abs(window.scrollY - y), reloadedY))
       .toBeLessThan(reloadedY === 0 ? 1 : 64);

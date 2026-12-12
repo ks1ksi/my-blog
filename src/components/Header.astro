@@ -18,6 +18,7 @@ const current = (path: string) =>
       <a
         href="/"
         class="site-brand"
+        tabindex="0"
         aria-label={`${BRAND_HANDLE}, ${SITE.TITLE} 홈`}
       >
         <svg
@@ -34,18 +35,20 @@ const current = (path: string) =>
       </a>
       <div class="header-actions">
         <nav aria-label="주요 메뉴" class="primary-nav">
-          <a href="/blog/" aria-current={current("/blog/")}>
-            글
+          <a tabindex="0" href="/blog/" aria-current={current("/blog/")}>
+            모든 글
           </a>
-          <a href="/tags/" aria-current={current("/tags/")}>
+          <a tabindex="0" href="/tags/" aria-current={current("/tags/")}>
             태그
           </a>
           <button
             id="magnifying-glass"
+            tabindex="0"
             type="button"
             aria-label="검색"
             aria-haspopup="dialog"
             aria-controls="search-dialog"
+            aria-keyshortcuts="/ Control+k Meta+k"
           >
             <svg
               aria-hidden="true"

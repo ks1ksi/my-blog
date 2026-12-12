@@ -9,16 +9,13 @@ beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
   document.body.innerHTML =
-    '<button id="magnifying-glass">검색</button><dialog id="search-dialog"><button id="search-close">닫기</button><div id="search"></div></dialog>';
+    '<button id="magnifying-glass">검색</button><dialog id="search-dialog"><button id="search-close">닫기</button><div id="search"><input type="text"></div><div id="search-load-status" hidden><p></p><button id="search-retry"></button><button id="search-reload"></button></div></dialog>';
   frames = [];
   vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
     frames.push(callback);
     return frames.length;
   });
-  ensurePagefindUi.mockImplementation(async () => {
-    document.querySelector("#search")!.innerHTML = '<input type="text">';
-    return {};
-  });
+  ensurePagefindUi.mockImplementation(async () => () => () => {});
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -131,7 +128,7 @@ describe("search open, close and retry", () => {
       key: "Escape",
       cancelable: true,
     });
-    expect(search.handleSearchEscape(escape)).toBe(true);
+    expect(search.handleSearchKey(escape)).toBe(true);
     expect(escape.defaultPrevented).toBe(true);
     expect(dialog().open).toBe(false);
     expect(document.activeElement).toBe(trigger());
@@ -146,28 +143,30 @@ describe("search open, close and retry", () => {
       key: "Escape",
       cancelable: true,
     });
-    expect(search.handleSearchEscape(escape)).toBe(false);
+    expect(search.handleSearchKey(escape)).toBe(false);
     expect(escape.defaultPrevented).toBe(false);
     expect(document.activeElement).toBe(document.body);
   });
 
-  it("does not consume non-Escape keys in an open search dialog", async () => {
+  it("does not consume ordinary typing in an open search dialog", async () => {
     const search = await import("./search");
     await search.openSearch(trigger());
     const tab = new KeyboardEvent("keydown", {
-      key: "Tab",
+      key: "a",
       cancelable: true,
     });
-    expect(search.handleSearchEscape(tab)).toBe(false);
+    expect(search.handleSearchKey(tab)).toBe(false);
     expect(tab.defaultPrevented).toBe(false);
     expect(dialog().open).toBe(true);
     search.closeSearch();
   });
 
-  it("does not steal focus when a queued focus frame runs after close", async () => {
+  it("focuses synchronously and never queues a late input focus", async () => {
     const search = await import("./search");
-    await search.openSearch(trigger());
-    expect(frames).toHaveLength(1);
+    const opening = search.openSearch(trigger());
+    expect(document.activeElement).toBe(input());
+    await opening;
+    expect(frames).toHaveLength(0);
     search.closeSearch();
     frames.forEach((frame) => frame(0));
     expect(dialog().open).toBe(false);

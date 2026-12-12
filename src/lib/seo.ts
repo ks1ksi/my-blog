@@ -1,5 +1,6 @@
 import type { BlogPost } from "@lib/content";
-import { SITE } from "@consts";
+import { SITE, SOCIALS } from "@consts";
+import { SITE_LOCALE } from "../config/site.mjs";
 
 const DESCRIPTION_MAX_LENGTH = 160;
 const STOP_SECTION_HEADINGS = new Set(["코드", "여담"]);
@@ -126,11 +127,13 @@ function getDescriptionCandidates(content: string, fallback: string) {
 }
 
 function truncateDescription(description: string) {
-  if (description.length <= DESCRIPTION_MAX_LENGTH) {
+  if (Array.from(description).length <= DESCRIPTION_MAX_LENGTH) {
     return description;
   }
 
-  const truncated = description.slice(0, DESCRIPTION_MAX_LENGTH - 3);
+  const truncated = Array.from(description)
+    .slice(0, DESCRIPTION_MAX_LENGTH - 3)
+    .join("");
   const lastSpace = truncated.lastIndexOf(" ");
   const shouldTrimAtSpace = lastSpace > DESCRIPTION_MAX_LENGTH * 0.6;
 
@@ -147,7 +150,8 @@ export function createDescription(content: string, fallback: string) {
 
 export function getPostDescription(post: BlogPost) {
   return (
-    post.data.description ?? createDescription(post.body ?? "", post.data.title)
+    post.data.description?.trim() ||
+    createDescription(post.body ?? "", post.data.title)
   );
 }
 
@@ -166,18 +170,28 @@ export function getCanonicalUrl(pathname: string) {
   return new URL(normalizedPath, SITE.URL).href;
 }
 
+const author = {
+  "@type": "Person",
+  "@id": `${SITE.URL}#author`,
+  name: SITE.AUTHOR,
+  url: SITE.URL,
+  sameAs: SOCIALS.map(({ HREF }) => HREF),
+};
+
+export const website = {
+  "@type": "WebSite",
+  "@id": `${SITE.URL}#website`,
+  name: SITE.TITLE,
+  url: SITE.URL,
+};
+
 export function createWebsiteJsonLd() {
   return {
     "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: SITE.TITLE,
-    url: SITE.URL,
-    inLanguage: "ko-KR",
-    publisher: {
-      "@type": "Person",
-      name: SITE.AUTHOR,
-      url: SITE.URL,
-    },
+    ...website,
+    description: SITE.DESCRIPTION,
+    inLanguage: SITE_LOCALE,
+    publisher: author,
   };
 }
 
@@ -213,6 +227,8 @@ export function createBlogPostingJsonLd({
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
+    "@id": `${url}#article`,
+    isPartOf: website,
     headline: post.data.title,
     description,
     url,
@@ -222,18 +238,10 @@ export function createBlogPostingJsonLd({
     },
     datePublished: post.data.date.toISOString(),
     dateModified: getPostModifiedDate(post).toISOString(),
-    author: {
-      "@type": "Person",
-      name: SITE.AUTHOR,
-      url: "https://github.com/ks1ksi",
-    },
-    publisher: {
-      "@type": "Person",
-      name: SITE.AUTHOR,
-      url: SITE.URL,
-    },
+    author,
+    publisher: author,
     image,
-    inLanguage: "ko-KR",
+    inLanguage: SITE_LOCALE,
     keywords: post.data.tags,
   };
 }

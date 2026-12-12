@@ -1,9 +1,9 @@
 ---
 import "../styles/global.css";
 import { ClientRouter } from "astro:transitions";
-import ScrollRestoration from "./ScrollRestoration.astro";
 import { SITE } from "@consts";
-import katexStyles from "katex/dist/katex.min.css?url";
+import devFontStyles from "../styles/search-fonts.css?url";
+import katexStyles from "katex/dist/katex-swap.min.css?url";
 
 interface Props {
   title: string;
@@ -32,7 +32,7 @@ const {
 } = Astro.props;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const absoluteImageURL = new URL(image, Astro.site);
-const imageAlt = title === SITE.TITLE ? SITE.TITLE : `${title} - ${SITE.TITLE}`;
+const imageAlt = type === "article" ? title : `${SITE.TITLE} 개발 블로그`;
 const jsonLdItems = (Array.isArray(jsonLd) ? jsonLd : [jsonLd]).filter(Boolean);
 const serializeJsonLd = (item: Record<string, unknown>) =>
   JSON.stringify(item).replace(/</g, "\\u003c");
@@ -43,6 +43,14 @@ const toIsoString = (date: string | Date) =>
 <!-- Global Metadata -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta
+  name="theme-color"
+  content="#fdfdfb"
+  data-light="#fdfdfb"
+  data-dark="#10191c"
+/>
+<meta name="format-detection" content="telephone=no" />
+{import.meta.env.DEV && <link rel="stylesheet" href={devFontStyles} />}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="icon" href="/favicon.ico" sizes="48x48" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -51,10 +59,13 @@ const toIsoString = (date: string | Date) =>
   rel="alternate"
   type="application/rss+xml"
   title={SITE.TITLE}
-  href="/rss.xml"
+  href={new URL("/rss.xml", Astro.site).href}
 />
 <meta name="generator" content={Astro.generator} />
-<meta name="robots" content={noindex ? "noindex,follow" : "index,follow"} />
+<meta
+  name="robots"
+  content={noindex ? "noindex,follow" : "index,follow,max-image-preview:large"}
+/>
 <meta name="author" content={SITE.TITLE} />
 <meta
   name="naver-site-verification"
@@ -77,6 +88,9 @@ const toIsoString = (date: string | Date) =>
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:image" content={absoluteImageURL.href} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:type" content="image/png" />
 <meta property="og:image:alt" content={imageAlt} />
 
 {type === "article" && publishedTime && (
@@ -88,7 +102,7 @@ const toIsoString = (date: string | Date) =>
 {type === "article" && modifiedTime && (
   <meta property="article:modified_time" content={toIsoString(modifiedTime)} />
 )}
-{type === "article" && <meta property="article:author" content={SITE.TITLE} />}
+{type === "article" && <meta property="article:author" content={SITE.URL} />}
 {type === "article" &&
   tags.map((tag) => <meta property="article:tag" content={tag} />)}
 
@@ -108,32 +122,40 @@ const toIsoString = (date: string | Date) =>
   />
 ))}
 
-<ScrollRestoration />
 <script is:inline>
   // Swap pages in one step. Native View Transitions replace the page with
   // snapshots and made the sticky header flash on phones. Hide the API before
   // the router module reads it so every navigation takes the plain swap path.
-  Object.defineProperty(document, "startViewTransition", {
-    value: undefined,
-    configurable: true,
-  });
+  try {
+    Object.defineProperty(document, "startViewTransition", {
+      value: undefined,
+      configurable: true,
+    });
+  } catch {
+    // A hardened WebView may have made the property non-configurable.
+  }
 </script>
 <ClientRouter fallback="swap" />
 
 <script is:inline>
-  let storedTheme = null;
-  try {
-    storedTheme = localStorage.getItem("theme");
-  } catch {
-    // Use the system theme when browser storage is unavailable.
-  }
-  const prefersDarkTheme = window.matchMedia(
-    "(prefers-color-scheme: dark)",
-  ).matches;
-  const shouldUseDarkTheme =
-    storedTheme === "dark" || (storedTheme !== "light" && prefersDarkTheme);
+  (() => {
+    let storedTheme = null;
+    try {
+      storedTheme = localStorage.getItem("theme");
+    } catch {
+      // Use the system theme when browser storage is unavailable.
+    }
+    const prefersDarkTheme = window.matchMedia(
+      "(prefers-color-scheme: dark)",
+    ).matches;
+    const shouldUseDarkTheme =
+      storedTheme === "dark" || (storedTheme !== "light" && prefersDarkTheme);
 
-  document.documentElement.classList.toggle("dark", shouldUseDarkTheme);
+    document.documentElement.classList.toggle("dark", shouldUseDarkTheme);
+    const color = document.querySelector('meta[name="theme-color"]');
+    if (color)
+      color.content = color.dataset[shouldUseDarkTheme ? "dark" : "light"];
+  })();
 </script>
 
 <script>

@@ -51,6 +51,7 @@ describe("deferred comments recovery", () => {
     oldScript.dispatchEvent(new Event("error"));
     expect(element.getAttribute("aria-busy")).toBe("true");
     const frame = document.createElement("iframe");
+    frame.srcdoc = "<p>댓글</p>";
     element.querySelector(".giscus")!.append(frame);
     element.querySelector("script")!.dispatchEvent(new Event("load"));
     frame.dispatchEvent(new Event("load"));

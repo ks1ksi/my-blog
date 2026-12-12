@@ -2,7 +2,7 @@
 
 ## Required commands
 
-Use Node 22.12+ on the Node 22 line selected by `.node-version`.
+Use the Node.js version in `.node-version` (26.15.0).
 
 ```sh
 npm ci
@@ -21,23 +21,34 @@ have been installed.
 
 `.npmrc` enables strict peer dependency resolution. The legacy-peer-deps bypass
 was removed after a strict resolution dry run and a clean `npm ci` succeeded.
-KaTeX is a direct dependency because site code imports its CSS; the existing
-0.16.x renderer line is retained.
+The KaTeX renderer and its swap stylesheet use one version. See the
+[dependency notes](./security-dependencies.md) for the scoped overrides.
+
+`npm run check:seo` parses the generated HTML, XML feeds and sitemaps.
+It compares article URLs, publication dates, authorship, dates in structured
+data, and the RSS order against the archive. It compares feed prose, images
+and code to rendered posts and inspects PNG dimensions and border pixels.
+`npm run check:content` checks internal links, anchors, IDs, image candidates,
+the search index, shared and per-page fonts, and generated-directory leaks.
+Both commands use existing build output.
 
 ## Browser coverage
 
 The Quality workflow runs on pull requests, main pushes, quality/** pushes, and
-manual dispatch. It uses `npm ci`, the gated build, and Playwright's Chromium
-and WebKit engines with desktop and mobile device/viewport emulation. Tests
-cover:
+manual dispatch. It uses `npm ci`, the gated build and Playwright. The projects
+cover desktop Chromium, Firefox and WebKit, plus Chromium and WebKit with
+mobile device emulation. The suite exercises the following behavior.
 
 - Keyboard skip navigation, dialog focus containment, Escape, and focus return
 - Search results through Astro navigation, reopening, browser Back and Forward,
   replacement stylesheets, load failure/retry, and interrupted loading
 - Theme persistence, system appearance, and local/session storage denial
 - Article heading links, native hash history, and back-to-top
-- Clipboard rejection and retry; deferred comments network failure and retry
-- 320px horizontal overflow and popover/dialog bounds
+- Clipboard and deferred comment loading, including failure and retry
+- 320px reflow, up to 200% text size, and dialog bounds
+- Font recovery, blocked storage, legacy popover support and cross-tab themes
+- Full-resolution media, failed image downloads, image zoom and focus return
+- Search while the engine loads, result pagination, and keyboard traversal
 - Short mobile viewports and simulated visual-viewport keyboard resize/pan,
   result scrolling, focus retention, subscription cleanup, and desktop centering
 - Minimal home/article navigation and representative WCAG A/AA axe scans, including
@@ -55,11 +66,14 @@ is not a test on actual Safari hardware; mobile emulation does not establish
 physical iPhone or Samsung Internet behavior. Manual device, screen-reader,
 visual, and real user performance verification remain separate.
 
-Local verification on 2026-10-03 used Node 24.19.0, not the CI Node 22 runtime.
-A system Chromium launch was blocked by the workspace's Unix-socket restriction
-(`socket() failed: Operation not permitted`). Browser discovery and TypeScript
-validation can run locally, but a passing browser result must come from an
-actual CI run; no local browser pass is claimed.
+### Local checks across all pages
+
+Run `npm run preview -- --host 127.0.0.1 --port 4321` after a production
+build. Run `npm run audit:layout` to check every built route in Chromium,
+Firefox and WebKit at 320, 390, 768 and 1280 CSS pixels. The report goes
+to `render-audit/layout.json`. Run `node scripts/header-render-audit.mjs` to
+inspect navigation filmstrips for both themes. Stop the preview with
+`npm run preview -- stop` when using Astro's background mode.
 
 ## Exact-commit deployment check
 
@@ -80,16 +94,14 @@ append `--url https://the-preview-origin.example`. The checker requires the
 explicit full expected SHA, bypasses normal caches, checks build identity both
 before and after public route/feed/sitemap/search smoke checks, and returns a
 nonzero status on failure or timeout. An HTTP 200 alone is never considered
-proof that the requested commit deployed. The metadata identifies the build;
-it is not a cryptographic provenance attestation or a guarantee that every CDN
-edge has converged.
+proof that the requested commit deployed. The metadata identifies the sampled deployment. Other CDN edges can take longer to converge.
 
 The workflow does not change repository branch protection, hosting settings,
 access, or deployment permissions. Existing main auto-deploy still uses its
 configured build command. To verify browser tests before deployment without
 changing those settings, push a `quality/**` branch, wait for Quality on its
 exact SHA, then move main to that same tested commit. If main is pushed first,
-browser CI and hosting may run concurrently; the normal build's formatting,
+browser CI and hosting may run concurrently. The normal build's formatting,
 unit, tag, type, and generated-output gates still run in the hosting build.
 
 ## References
