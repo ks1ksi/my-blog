@@ -67,6 +67,18 @@ describe("deployment identity", () => {
     }
   });
 
+  it("rejects overlapping cache lifetimes on deployed resources", async () => {
+    const headers = new Headers();
+    headers.append("Cache-Control", "public, max-age=3600");
+    headers.append("Cache-Control", "public, Max-Age=3600");
+    await expect(
+      checkProduction(
+        { url: "https://example.com", commit },
+        async () => new Response(JSON.stringify(clean), { headers }),
+      ),
+    ).rejects.toThrow(/duplicate Cache-Control max-age/);
+  });
+
   it("checks route responses and rechecks the exact build identity", async () => {
     const poster = Buffer.alloc(24);
     poster.write("89504e470d0a1a0a", "hex");
@@ -95,7 +107,7 @@ describe("deployment identity", () => {
         headers:
           url.pathname === "/rss.xml"
             ? { "Content-Type": "application/rss+xml; charset=utf-8" }
-            : {},
+            : { "Cache-Control": "public, max-age=3600, s-maxage=7200" },
       });
     };
     await expect(

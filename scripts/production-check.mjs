@@ -70,6 +70,10 @@ export async function checkProduction({ url, commit }, fetcher = fetch) {
     if (new URL(response.url || target).origin !== new URL(url).origin) {
       throw new Error(`${path}: unexpected cross-origin redirect`);
     }
+    // Pages combines matching header rules, even if both set the same TTL.
+    const cacheControl = response.headers.get("cache-control") ?? "";
+    if (cacheControl.match(/(?:^|,)\s*max-age\s*=/gi)?.length > 1)
+      throw new Error(`${path}: duplicate Cache-Control max-age directives`);
     if (
       production &&
       path === "/" &&

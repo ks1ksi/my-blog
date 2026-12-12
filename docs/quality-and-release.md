@@ -98,7 +98,9 @@ before and after ten public endpoint checks, and returns a
 nonzero status on failure or timeout. An HTTP 200 alone is never considered
 proof that the requested commit deployed. The checks cover home, archive,
 tags, the RSS response type and full-text markup, robots, both sitemaps,
-Pagefind and its Korean index, and the social image dimensions. The metadata
+Pagefind and its Korean index, and the social image dimensions. The checker
+rejects duplicate Cache-Control max-age directives. The single
+`/sitemap-*.xml` rule covers both the sitemap index and its children. The metadata
 identifies the sampled deployment. Other CDN edges can take longer to converge.
 
 The workflow does not change repository branch protection, hosting settings,
