@@ -148,6 +148,23 @@ test("search survives result navigation and back/forward without losing its CSS"
   await assertSearchStyles(page);
 });
 
+test("a WebView dropping focus on the opening frame does not lose the next keystroke", async ({
+  page,
+}) => {
+  await page.goto("/blog/");
+  await page.evaluate(() => {
+    document.querySelector<HTMLButtonElement>("#magnifying-glass")!.click();
+    document.querySelector<HTMLInputElement>("#search input")!.blur();
+  });
+  const input = page.locator("#search input");
+  await expect(input).toBeFocused();
+  await page.keyboard.type("OSTEP");
+  await expect(input).toHaveValue("OSTEP");
+  await expect(page.locator(".search-result").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#magnifying-glass")).toBeFocused();
+});
+
 test("a search opened during a slow page change stays modal and keeps its query", async ({
   page,
 }) => {

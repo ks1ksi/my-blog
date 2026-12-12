@@ -1,5 +1,6 @@
 import { initBlogIndexState, restoreBlogIndexState } from "./blog-index-state";
 import { registerFontRecovery } from "./client/font-recovery";
+import { pendingHeaderPress, trackHeaderPress } from "./client/header-press";
 import { saveReloadPosition } from "./client/scroll-restoration";
 import { enhanceCodeBlocks, copyCode } from "./client/code-copy";
 import {
@@ -128,6 +129,7 @@ export function registerGlobalUi() {
   window.__ks1ksiBlogUi.registered = true;
 
   window.addEventListener("beforeunload", saveReloadPosition);
+  document.addEventListener("pointerdown", trackHeaderPress, true);
   document.addEventListener("click", handleDocumentClick);
   document.addEventListener("toggle", storeTableOfContentsState, true);
   document.addEventListener("keydown", handleDocumentKeydown);
@@ -141,8 +143,10 @@ export function registerGlobalUi() {
     const load = event.loader;
     event.loader = async () => {
       await load();
-      if (!event.defaultPrevented && !event.signal.aborted)
+      if (!event.defaultPrevented && !event.signal.aborted) {
         await prepareNavigationFont(event.newDocument, event.signal);
+        if (!event.signal.aborted) await pendingHeaderPress();
+      }
     };
   });
   document.addEventListener("astro:before-swap", (event) => {

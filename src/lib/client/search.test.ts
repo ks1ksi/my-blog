@@ -161,7 +161,7 @@ describe("search open, close and retry", () => {
     search.closeSearch();
   });
 
-  it("focuses synchronously and never queues a late input focus", async () => {
+  it("focuses synchronously without queuing unconditional input focus", async () => {
     const search = await import("./search");
     const opening = search.openSearch(trigger());
     expect(document.activeElement).toBe(input());
@@ -171,6 +171,34 @@ describe("search open, close and retry", () => {
     frames.forEach((frame) => frame(0));
     expect(dialog().open).toBe(false);
     expect(document.activeElement).toBe(trigger());
+  });
+
+  it("recovers an opening blur to the body but respects a newer focus choice", async () => {
+    const search = await import("./search");
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    await search.openSearch(trigger());
+    input().blur();
+    frames.splice(0).forEach((frame) => frame(0));
+    expect(document.activeElement).toBe(input());
+    search.closeSearch();
+    await search.openSearch(trigger());
+    input().blur();
+    const close = dialog().querySelector("button")!;
+    close.focus();
+    frames.splice(0).forEach((frame) => frame(0));
+    expect(document.activeElement).toBe(close);
+    search.closeSearch();
+  });
+
+  it("leaves an intentional keyboard dismissal alone after opening", async () => {
+    const search = await import("./search");
+    const now = vi.spyOn(performance, "now").mockReturnValue(100);
+    await search.openSearch(trigger());
+    now.mockReturnValue(500);
+    input().blur();
+    frames.forEach((frame) => frame(0));
+    expect(document.activeElement).not.toBe(input());
+    search.closeSearch();
   });
 
   it("restores the explicit opener after a native dialog close", async () => {

@@ -55,9 +55,6 @@ export async function openSearch(trigger?: HTMLElement) {
     showReaderModal(dialog);
   }
 
-  // iOS can open the soft keyboard only within the activation task. This
-  // field is present before any network access and never gets replaced.
-  getSearchInput(dialog)?.focus({ preventScroll: true });
   unbindSearch?.();
   unbindSearch = undefined;
   const attempt = ++openAttempt;
@@ -66,6 +63,32 @@ export async function openSearch(trigger?: HTMLElement) {
     dialog.isConnected &&
     dialog.hasAttribute("open") &&
     dialog === getSearchDialog();
+  // iOS needs synchronous focus to open its keyboard. On WebKit a recently
+  // navigated page can then drop focus to the body as the dialog first paints.
+  // Recover that one loss only, never a Tab, a closed dialog or another app.
+  const input = getSearchInput(dialog);
+  input?.focus({ preventScroll: true });
+  const openedAt = performance.now();
+  input?.addEventListener(
+    "blur",
+    (event) => {
+      if (
+        event.relatedTarget ||
+        !isCurrent() ||
+        performance.now() - openedAt > 150
+      )
+        return;
+      window.requestAnimationFrame(() => {
+        if (
+          isCurrent() &&
+          document.hasFocus() &&
+          document.activeElement === document.body
+        )
+          input.focus({ preventScroll: true });
+      });
+    },
+    { once: true },
+  );
   updateSearchStatus(dialog, "loading");
 
   const onError = () => {
