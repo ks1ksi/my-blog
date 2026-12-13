@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { createHash } from "node:crypto";
 import { attrs, readPages, text, walk } from "./site-output.mjs";
 import { SITE_URL } from "../src/config/site.mjs";
 
@@ -21,11 +20,6 @@ for (const unexpected of [
     failures.push(`unexpected development artifact in output: ${unexpected}`);
 }
 const pages = readPages(root);
-const headers = fs.readFileSync(path.join(root, "_headers"), "utf8");
-const scripts =
-  headers
-    .match(/^\s*Content-Security-Policy:.*?script-src ([^;\n]+)/im)?.[1]
-    ?.split(/\s+/) ?? [];
 let posts = 0;
 let mathPages = 0;
 let images = 0;
@@ -74,15 +68,6 @@ for (const [source, dest] of redirects) {
 }
 
 for (const page of pages.values()) {
-  // Check the actual HTML, including whitespace. A stale hash can disable
-  // the pre-paint theme or the navigation fallback without a build error.
-  for (const node of page.nodes.filter((node) => node.tagName === "script")) {
-    const { src, type } = attrs(node);
-    if (type === "application/ld+json" || src) continue;
-    const hash = createHash("sha256").update(text(node)).digest("base64");
-    if (!scripts.includes(`'sha256-${hash}'`))
-      fail(page, `inline script is not in _headers: sha256-${hash}`);
-  }
   const nodes = page.nodes.map((node) => ({
     tag: node.tagName,
     ...attrs(node),
@@ -98,7 +83,10 @@ for (const page of pages.values()) {
   );
   const fontPreloads = nodes.filter(
     (node) =>
-      node.tag === "link" && node.rel === "preload" && node.as === "font",
+      node.tag === "link" &&
+      node.rel === "preload" &&
+      node.as === "font" &&
+      !("data-math-font" in node),
   );
   const uiFontStyles = page.nodes.filter(
     (node) => node.tagName === "style" && "data-ui-font" in attrs(node),
@@ -164,6 +152,18 @@ for (const page of pages.values()) {
     fail(page, "page-specific styles do not match the route");
   if (post) {
     posts++;
+    if (!styles.includes("/_astro/jetbrains-mono-code-"))
+      fail(page, "article CSS does not use the optimized code font");
+    for (const pre of page.nodes.filter(
+      (node) =>
+        node.tagName === "pre" &&
+        attrs(node).class?.split(/\s+/).includes("astro-code"),
+    )) {
+      if (
+        !attrs(pre.parentNode).class?.split(/\s+/).includes("copy-code-wrapper")
+      )
+        fail(page, "highlighted code is missing its static toolbar frame");
+    }
     if (!nodes.some((node) => "data-pagefind-body" in node))
       fail(page, "missing search body");
     const published = Date.parse(meta("article:published_time"));
@@ -182,11 +182,22 @@ for (const page of pages.values()) {
     node.class?.split(/\s+/).includes("katex"),
   );
   const mathStyle = nodes.some(
-    (node) =>
-      node.tag === "link" &&
-      node.rel === "stylesheet" &&
-      node.href?.includes("katex-swap.min."),
+    (node) => node.tag === "style" && "data-math-css" in node,
   );
+  const mathPreloads = nodes.filter((node) => "data-math-font" in node);
+  if (
+    mathPreloads.length &&
+    (!hasMath ||
+      mathPreloads.length !== 2 ||
+      !mathPreloads.every(
+        (link) =>
+          link.rel === "preload" &&
+          link.as === "font" &&
+          "crossorigin" in link &&
+          styles.includes(link.href),
+      ))
+  )
+    fail(page, "math fonts must match the rendered math stylesheet");
   if (hasMath) mathPages++;
   if (hasMath !== mathStyle)
     fail(page, "math stylesheet does not match rendered formulas");

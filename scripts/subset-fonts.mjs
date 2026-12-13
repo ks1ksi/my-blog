@@ -5,7 +5,7 @@ import {
   copyFile,
   mkdir,
 } from "node:fs/promises";
-import { resolve, join, relative, sep } from "node:path";
+import { resolve, join, relative, sep, basename } from "node:path";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import subsetFont from "subset-font";
@@ -67,6 +67,56 @@ async function walk(dir) {
     )
   ).flat();
 }
+async function writeAsset(name, output) {
+  const hash = createHash("sha256").update(output).digest("hex").slice(0, 16);
+  const href = `/_astro/${name}-${hash}.woff2`;
+  await writeFile(join(root, href), output);
+  return href;
+}
+
+// Code uses font-variant-ligatures: none. Keep the whole Latin character
+// set and its metrics but omit unused programming ligatures and alternates.
+async function codeFont(file) {
+  const raw = await readFile(file);
+  const face = readFont(raw);
+  const points = face.characterSet.filter((point) =>
+    face.hasGlyphForCodePoint(point),
+  );
+  const output = await subsetFont(raw, String.fromCodePoint(...points), {
+    targetFormat: "woff2",
+    // Dropping PostScript glyph names changes rasterization on macOS
+    // even when the outlines and advance widths match.
+    glyphNames: true,
+    notdefOutline: true,
+    keepFeatures: ["ccmp", "locl", "rlig", "mark", "mkmk", "kern"],
+    preserveNameIds: Array.from({ length: 26 }, (_, id) => id),
+  });
+  const decoded = readFont(output);
+  for (const point of points) {
+    const expected = face.glyphForCodePoint(point);
+    const glyph = decoded.glyphForCodePoint(point);
+    if (
+      !decoded.hasGlyphForCodePoint(point) ||
+      glyph.advanceWidth !== expected.advanceWidth ||
+      glyph.name !== expected.name
+    )
+      throw new Error(`Invalid code font glyph U+${point.toString(16)}`);
+  }
+  const pkg = resolve(
+    require.resolve("@fontsource/jetbrains-mono/package.json"),
+    "..",
+  );
+  await copyFile(
+    join(pkg, "LICENSE"),
+    join(root, "_astro/jetbrains-mono-OFL.txt"),
+  );
+  const href = await writeAsset("jetbrains-mono-code", output);
+  console.log(
+    `Code font: ${points.length} characters, ${raw.length} → ${output.length} bytes`,
+  );
+  return href;
+}
+
 async function subset(characters, name, keepFeatures) {
   const hash = createHash("sha256")
     .update(sourceHash)
@@ -94,17 +144,18 @@ async function subset(characters, name, keepFeatures) {
         );
       }
     }
-    const assetHash = createHash("sha256")
-      .update(output)
-      .digest("hex")
-      .slice(0, 16);
-    const href = `/_astro/${name}-${assetHash}.woff2`;
-    await writeFile(join(root, href), output);
+    const href = await writeAsset(name, output);
     cache.set(hash, { href, bytes: output.length });
   }
   return cache.get(hash).href;
 }
 const files = await walk(root);
+const mono = files.find((file) =>
+  /^jetbrains-mono-latin-400-normal\.[\w-]+\.woff2$/.test(basename(file)),
+);
+if (!mono) throw new Error("Missing JetBrains Mono Latin build asset");
+const monoSource = "/" + relative(root, mono).split(sep).join("/");
+const monoHref = await codeFont(mono);
 const pages = files.filter((file) => file.endsWith(".html"));
 const documents = new Map();
 const shared = new Set();
@@ -121,7 +172,7 @@ for (const file of files.filter(
   for (const char of supportedCharacters(text)) shared.add(char);
 }
 for (const file of pages) {
-  const html = await readFile(file, "utf8");
+  const html = (await readFile(file, "utf8")).replaceAll(monoSource, monoHref);
   if (html.includes("data-page-font"))
     throw new Error(`Page was already subset: ${file}`);
   const document = parse(html);

@@ -5,13 +5,18 @@ export function enhanceCodeBlocks() {
   for (const codeBlock of document.querySelectorAll<HTMLElement>(
     "article pre:not([data-copy-ready])",
   )) {
-    const wrapper = document.createElement("div");
-    wrapper.className = "copy-code-wrapper";
+    let wrapper = codeBlock.parentElement;
+    if (!wrapper?.classList.contains("copy-code-wrapper")) {
+      // Raw HTML and client-created blocks may not have a Markdown frame.
+      wrapper = document.createElement("div");
+      wrapper.className = "copy-code-wrapper";
+      codeBlock.replaceWith(wrapper);
+      wrapper.append(codeBlock);
+    }
     codeBlock.dataset.copyReady = "true";
     const language = codeBlock.dataset.language;
     if (language && language !== "plaintext")
       wrapper.dataset.language = language;
-    codeBlock.parentNode?.insertBefore(wrapper, codeBlock);
     codeBlock.tabIndex = 0;
 
     const copyButton = document.createElement("button");
@@ -19,7 +24,7 @@ export function enhanceCodeBlocks() {
     copyButton.className = "copy-code";
     copyButton.setAttribute("aria-label", "코드 복사");
     copyButton.textContent = "복사";
-    wrapper.append(copyButton, codeBlock);
+    wrapper.insertBefore(copyButton, codeBlock);
 
     const status = document.createElement("span");
     status.className = "copy-code-status sr-only";

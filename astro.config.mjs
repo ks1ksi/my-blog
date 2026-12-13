@@ -3,6 +3,7 @@ import { SITE_URL } from "./src/config/site.mjs";
 import { unified, parseFrontmatter } from "@astrojs/markdown-remark";
 import {
   rehypeArticleImages,
+  rehypeCodeFrames,
   rehypeMathMetadata,
   rehypeReadableLinks,
 } from "./src/lib/markdown";
@@ -132,6 +133,7 @@ export default defineConfig({
         rehypeKatex,
         rehypeMathMetadata,
         rehypeArticleImages,
+        rehypeCodeFrames,
         rehypeReadableLinks,
       ],
     }),

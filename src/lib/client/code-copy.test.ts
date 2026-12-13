@@ -14,6 +14,21 @@ afterEach(() => {
 const button = () => document.querySelector<HTMLButtonElement>(".copy-code")!;
 
 describe("code copy feedback", () => {
+  it("adds controls without moving a focused server-rendered code block", () => {
+    document.body.innerHTML =
+      '<article><div class="copy-code-wrapper"><pre tabindex="0" data-language="cpp"><code>int i;</code></pre></div></article>';
+    const pre = document.querySelector("pre")!;
+    const frame = pre.parentElement!;
+    pre.focus();
+    enhanceCodeBlocks();
+    enhanceCodeBlocks();
+    expect(pre.parentElement).toBe(frame);
+    expect(document.activeElement).toBe(pre);
+    expect(frame.dataset.language).toBe("cpp");
+    expect(frame.querySelectorAll(".copy-code")).toHaveLength(1);
+    expect(frame.firstElementChild).toBe(button());
+  });
+
   it("enhances once and copies just the code, with Korean feedback", async () => {
     vi.useFakeTimers();
     enhanceCodeBlocks();

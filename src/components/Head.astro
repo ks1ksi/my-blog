@@ -4,7 +4,9 @@ import { ClientRouter } from "astro:transitions";
 import { SITE } from "@consts";
 import { brandAssetPath, SITE_COLORS } from "@lib/brand";
 import devFontStyles from "../styles/search-fonts.css?url";
-import katexStyles from "katex/dist/katex-swap.min.css?url";
+import katexStyles from "katex/dist/katex-swap.min.css?inline";
+import mathMain from "katex/dist/fonts/KaTeX_Main-Regular.woff2?url";
+import mathItalic from "katex/dist/fonts/KaTeX_Math-Italic.woff2?url";
 
 interface Props {
   title: string;
@@ -16,6 +18,7 @@ interface Props {
   tags?: string[];
   noindex?: boolean;
   hasMath?: boolean;
+  earlyMath?: boolean;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
 
@@ -29,6 +32,7 @@ const {
   tags = [],
   noindex = false,
   hasMath = false,
+  earlyMath = false,
   jsonLd,
 } = Astro.props;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
@@ -75,7 +79,19 @@ const toIsoString = (date: string | Date) =>
   sizes="180x180"
 />
 <link rel="manifest" href={brandAssetPath("/site.webmanifest")} />
-{hasMath && <link rel="stylesheet" href={katexStyles} />}
+{hasMath &&
+  earlyMath &&
+  [mathMain, mathItalic].map((href) => (
+    <link
+      rel="preload"
+      as="font"
+      href={href}
+      type="font/woff2"
+      crossorigin
+      data-math-font
+    />
+  ))}
+{hasMath && <style is:inline data-math-css set:html={katexStyles} />}
 <link
   rel="alternate"
   type="application/rss+xml"

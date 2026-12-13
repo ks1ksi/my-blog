@@ -1,23 +1,21 @@
 import { posix } from "node:path";
-import { parseAst } from "vite";
+import { parseSync } from "vite";
 import { attrs, elements } from "./site-output.mjs";
 
 // Follow only static imports in the files actually emitted by Astro. Search
 // and other import() targets must remain lazy even on a fast connection.
 export function staticImports(file, source) {
-  return parseAst(source).body.flatMap((statement) => {
-    if (
-      ![
-        "ImportDeclaration",
-        "ExportNamedDeclaration",
-        "ExportAllDeclaration",
-      ].includes(statement.type)
-    )
-      return [];
-    const id = statement.source?.value;
-    if (!id?.startsWith(".")) return [];
-    return [posix.join(posix.dirname(file), id)];
-  });
+  const { module, errors } = parseSync(file, source);
+  if (errors.length)
+    throw new Error(`Cannot inspect ${file}: ${errors[0].message}`);
+  const dependencies = [
+    ...module.staticImports,
+    ...module.staticExports.flatMap((item) => item.entries),
+  ];
+  return dependencies
+    .map((item) => item.moduleRequest?.value)
+    .filter((id) => id?.startsWith("./") || id?.startsWith("../"))
+    .map((id) => posix.join(posix.dirname(file), id));
 }
 
 export function pageAssets(document, modules) {

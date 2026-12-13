@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="352" height="352" viewBox="0 0 352 352">
+  <title>Eight queens on separate rows, columns and diagonals</title>
+  <defs>
+    <pattern id="squares" width="88" height="88" patternUnits="userSpaceOnUse">
+      <path fill="#f5f9ff" d="M0 0h88v88H0z"/>
+      <path fill="#cde3ff" d="M44 0h44v44H44zM0 44h44v44H0z"/>
+    </pattern>
+    <g id="queen" fill="#174b9f">
+      <circle cx="8" cy="13" r="2.4"/>
+      <circle cx="15" cy="10" r="2.4"/>
+      <circle cx="22" cy="8" r="2.4"/>
+      <circle cx="29" cy="10" r="2.4"/>
+      <circle cx="36" cy="13" r="2.4"/>
+      <path d="m8 13 8 8-1-11 5 10 2-12 2 12 5-10-1 11 8-8-5 15H13z"/>
+      <rect x="12" y="30" width="20" height="2.7" rx="1.35"/>
+      <rect x="10" y="34" width="24" height="3" rx="1.5"/>
+    </g>
+  </defs>
+  <rect width="352" height="352" fill="url(#squares)"/>
+  <use xlink:href="#queen" x="220" y="0"/>
+  <use xlink:href="#queen" x="88" y="44"/>
+  <use xlink:href="#queen" x="0" y="88"/>
+  <use xlink:href="#queen" x="264" y="132"/>
+  <use xlink:href="#queen" x="176" y="176"/>
+  <use xlink:href="#queen" x="308" y="220"/>
+  <use xlink:href="#queen" x="44" y="264"/>
+  <use xlink:href="#queen" x="132" y="308"/>
+</svg>

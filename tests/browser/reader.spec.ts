@@ -11,6 +11,50 @@ const FORMULA = "/blog/백준-13489번-vještica/";
 const NESTED_LIST = "/blog/2024-lg-cns-채용연계형-인턴-지원-및-합격-후기/";
 const DARK_BACKGROUND = "rgb(17, 23, 33)";
 
+test("adding copy controls keeps the original code block and reader focus", async ({
+  page,
+}) => {
+  const scripts = Promise.withResolvers<void>();
+  await page.route("**/_astro/*.js", async (route) => {
+    await scripts.promise;
+    await route.continue();
+  });
+  try {
+    await page.goto("/blog/백준-9370번-미확인-도착지/", {
+      waitUntil: "commit",
+    });
+    const frame = page.locator("article .copy-code-wrapper").first();
+    const block = frame.locator("pre");
+    await expect(block).toBeVisible();
+    await expect(frame.locator(".copy-code")).toHaveCount(0);
+    // With scripts deliberately pending, some engines wait for the load
+    // event before resolving document.fonts.ready. Measure the toolbar's
+    // own space independently of font swaps in the preceding text.
+    const before = await page.evaluate(() => {
+      const node = document.querySelector<HTMLElement>(
+        "article .copy-code-wrapper pre",
+      )!;
+      node.focus({ preventScroll: true });
+      return (
+        node.getBoundingClientRect().top -
+        node.parentElement!.getBoundingClientRect().top
+      );
+    });
+    scripts.resolve();
+    await expect(frame.locator(".copy-code")).toBeVisible();
+    await expect(block).toBeFocused();
+    const after = await block.evaluate(
+      (node) =>
+        node.getBoundingClientRect().top -
+        node.parentElement!.getBoundingClientRect().top,
+    );
+    expect(before).toBeGreaterThanOrEqual(44);
+    expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
+  } finally {
+    scripts.resolve();
+  }
+});
+
 test("a rounded responsive image keeps its reserved height at 200% text", async ({
   page,
 }) => {
