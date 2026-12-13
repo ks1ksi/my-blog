@@ -105,10 +105,11 @@ test("narrow screens reflow long URLs, inline code, menus and articles with larg
   await page.setViewportSize({ width: 320, height: 568 });
   for (const route of ["/", "/tags/", LONG_LINK, INLINE_CODE, ARTICLE]) {
     await page.goto(route);
-    for (const size of ["100%", "150%", "200%"]) {
+    for (const size of ["100%", "150%", "200%", "100%"]) {
       const overflow = await page.evaluate(async (size) => {
         document.documentElement.style.fontSize = size;
         await document.fonts.ready;
+        await new Promise(requestAnimationFrame);
         const nodes = document.querySelectorAll(
           "html, .header-inner, main, article, article p, main h1, .hero, .post-card",
         );
@@ -124,6 +125,39 @@ test("narrow screens reflow long URLs, inline code, menus and articles with larg
       expect(overflow, `${route} at ${size}`).toEqual([]);
     }
   }
+});
+
+test("reduced motion applies text resizing in one frame without pushing controls off screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const frames = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const root = document.documentElement;
+    const toggle = document.querySelector("#theme-toggle")!;
+    const initial = parseFloat(getComputedStyle(root).fontSize);
+    const samples = [];
+    for (const scale of [2, 1]) {
+      root.style.fontSize = `${scale * 100}%`;
+      for (let frame = 0; frame < 4; frame++) {
+        await new Promise(requestAnimationFrame);
+        samples.push({
+          scale,
+          frame,
+          actual: parseFloat(getComputedStyle(root).fontSize) / initial,
+          overflow:
+            Math.max(root.scrollWidth, toggle.getBoundingClientRect().right) -
+            root.clientWidth,
+        });
+      }
+    }
+    return samples;
+  });
+  expect(frames.filter((f) => f.actual !== f.scale || f.overflow > 1)).toEqual(
+    [],
+  );
 });
 
 test("theme selection works in WebViews without popover support", async ({

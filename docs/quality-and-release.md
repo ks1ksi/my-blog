@@ -47,7 +47,9 @@ mobile device emulation. The suite exercises the following behavior.
 - Theme persistence, system appearance, and local/session storage denial
 - Article heading links, native hash history, and back-to-top
 - Clipboard and deferred comment loading, including failure and retry
-- 320px reflow, up to 200% text size, and dialog bounds
+- 320px reflow, up to 200% text size, and dialog bounds. With reduced motion
+  enabled, capture each frame during text enlargement and restoration to catch
+  transient header overflow.
 - Font recovery, blocked storage, popover and dialog fallbacks and cross-tab themes
 - Full-resolution media, failed image downloads, image zoom and focus return
 - Search while the engine loads, result pagination, and keyboard traversal

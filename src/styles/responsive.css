@@ -214,9 +214,10 @@
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* A nonzero duration would transition every property by default and
+       temporarily push header controls off screen when resizing text. */
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }

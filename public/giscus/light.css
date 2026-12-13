@@ -39,3 +39,9 @@ main {
   --color-scale-gray-1: #f2f4f6;
   --color-scale-blue-1: #deedff;
 }
+
+/* The sign-in instruction is a placeholder even when typing is disabled. */
+main textarea::placeholder {
+  color: var(--color-fg-muted);
+  opacity: 1;
+}

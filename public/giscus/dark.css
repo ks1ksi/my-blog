@@ -39,3 +39,8 @@ main {
   --color-scale-gray-7: #2b3545;
   --color-scale-blue-8: #1e385b;
 }
+
+main textarea::placeholder {
+  color: var(--color-fg-muted);
+  opacity: 1;
+}
