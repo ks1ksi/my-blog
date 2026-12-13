@@ -49,6 +49,10 @@ mobile device emulation. The suite exercises the following behavior.
 - Tag colors, post counts, full-height links and navigation labels at larger text sizes.
   A pixel comparison changes the accent in the same browser and checks that
   the hash changes while the letters keep their color in both themes.
+- One HTML request per tag activation on a delayed connection, with the
+  client router still active. Cloudflare Pages revalidates HTML, so automatic
+  link prefetching can download the same archive twice. Font preloads and
+  intent-based search loading remain independent.
 - Clipboard and deferred comment loading, including failure and retry
 - 320px reflow, up to 200% text size, and dialog bounds. With reduced motion
   enabled, capture each frame during text enlargement and restoration to catch

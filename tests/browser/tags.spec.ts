@@ -1,5 +1,33 @@
 import { expect, test } from "@playwright/test";
+import { setTimeout as delay } from "node:timers/promises";
 import sharp from "sharp";
+
+test("one tag activation requests its archive only once on a slow network", async ({
+  page,
+  hasTouch,
+}) => {
+  await page.goto("/tags/");
+  const link = page.locator(".tag-index a").first();
+  const target = await link.evaluate((el: HTMLAnchorElement) => el.href);
+  const title = await link.locator(".tag-name").innerText();
+  const origin = await page.evaluate(() => performance.timeOrigin);
+  const requests: string[] = [];
+  await page.route(target, async (route) => {
+    requests.push(route.request().resourceType());
+    // Keep the navigation pending past the router's hover debounce. Some
+    // touch browsers synthesize mouseenter as part of the same tap.
+    await delay(300);
+    await route.continue();
+  });
+  if (hasTouch) await link.tap();
+  else {
+    await link.hover();
+    await link.click();
+  }
+  await expect(page.locator(".tag-heading h1")).toHaveText(title);
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
+  expect(requests).toEqual(["fetch"]);
+});
 
 test("tag emphasis follows mouse and keyboard input without sticking after a tap", async ({
   page,
