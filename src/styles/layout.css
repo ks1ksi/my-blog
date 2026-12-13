@@ -500,6 +500,12 @@ body:has(#theme-picker:popover-open) .theme-control {
   font-size: var(--text-xl);
   font-weight: var(--weight-bold);
   list-style: none;
+  @variant hover-or-focus {
+    color: var(--color-accent);
+  }
+}
+.year-section > summary > h2 {
+  color: inherit;
 }
 .year-section > summary::-webkit-details-marker {
   display: none;
@@ -513,11 +519,6 @@ body:has(#theme-picker:popover-open) .theme-control {
 }
 .year-section[open] > summary::before {
   content: "−";
-}
-@media (hover: hover) {
-  .year-section > summary:hover {
-    color: var(--color-accent);
-  }
 }
 .year-section:target > summary {
   outline: 2px solid var(--color-accent);

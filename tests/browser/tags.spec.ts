@@ -33,13 +33,20 @@ test("tag emphasis follows mouse and keyboard input without sticking after a tap
   await expect(name).toHaveCSS("text-decoration-line", "underline");
 });
 
-test("archive years only retain pointer emphasis on hover-capable screens", async ({
+test("archive year headings respond to mouse and keyboard without sticking on touch", async ({
   page,
   hasTouch,
 }) => {
   await page.goto("/blog/");
   const summary = page.locator("[data-year-details] > summary").first();
-  const normal = await summary.evaluate((el) => getComputedStyle(el).color);
+  const year = summary.getByRole("heading");
+  const count = summary.locator(".year-count");
+  const normal = await year.evaluate((el) => getComputedStyle(el).color);
+  const muted = await count.evaluate((el) => getComputedStyle(el).color);
+  const accent = await summary.evaluate(
+    (el) => getComputedStyle(el, "::before").color,
+  );
+  expect(accent).not.toBe(normal);
   if (hasTouch) {
     const expanded = await summary.evaluate((el) =>
       el.parentElement!.hasAttribute("open"),
@@ -50,13 +57,21 @@ test("archive years only retain pointer emphasis on hover-capable screens", asyn
         summary.evaluate((el) => el.parentElement!.hasAttribute("open")),
       )
       .toBe(!expanded);
-    await expect(summary).toHaveCSS("color", normal);
   } else {
     await summary.hover();
-    await expect(summary).not.toHaveCSS("color", normal);
+    await expect(year).toHaveCSS("color", accent);
+    await expect(count).toHaveCSS("color", muted);
     await page.mouse.move(0, 0);
-    await expect(summary).toHaveCSS("color", normal);
   }
+  await expect(year).toHaveCSS("color", normal);
+
+  await page.keyboard.press("Tab");
+  await summary.focus();
+  await expect(summary).toBeFocused();
+  await expect(year).toHaveCSS("color", accent);
+  await expect(count).toHaveCSS("color", muted);
+  await page.keyboard.press("Tab");
+  await expect(year).toHaveCSS("color", normal);
 });
 
 test("changing the accent repaints the hash without tinting the tag text", async ({
