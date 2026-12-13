@@ -61,11 +61,8 @@ const toIsoString = (date: string | Date) =>
   </style>
 </noscript>
 {import.meta.env.DEV && <link rel="stylesheet" href={devFontStyles} />}
-<link
-  rel="icon"
-  href={brandAssetPath("/favicon.ico")}
-  sizes="16x16 32x32 48x48"
-/>
+{/* Advertising 16px or 32px here makes Chrome prefer the ICO over the adaptive SVG. */}
+<link rel="icon" href={brandAssetPath("/favicon.ico")} sizes="48x48" />
 <link
   rel="icon"
   href={brandAssetPath("/favicon.svg")}

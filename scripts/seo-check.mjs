@@ -29,9 +29,9 @@ const naverVerification = "bf086187e0346e29d6a4cc46934cf84a85d74c76";
 if (!pages.size) throw new Error("No generated HTML. Build the site first.");
 
 const iconFiles = [
-  ["icon", "/favicon.ico"],
-  ["icon", "/favicon.svg"],
-  ["apple-touch-icon", "/apple-touch-icon.png"],
+  ["icon", "/favicon.ico", "48x48"],
+  ["icon", "/favicon.svg", "any"],
+  ["apple-touch-icon", "/apple-touch-icon.png", "180x180"],
   ["manifest", "/site.webmanifest"],
 ];
 const svg = fs.readFileSync(path.join(root, "favicon.svg"), "utf8");
@@ -64,14 +64,18 @@ for (const { relative, nodes, url } of pages.values()) {
     )?.content;
   const link = (rel) =>
     observed.find((node) => node.tag === "link" && node.rel === rel);
-  for (const [rel, file] of iconFiles) {
+  for (const [rel, file, sizes] of iconFiles) {
     const href = brandAssetPath(file);
     if (
       !observed.some(
-        (node) => node.tag === "link" && node.rel === rel && node.href === href,
+        (node) =>
+          node.tag === "link" &&
+          node.rel === rel &&
+          node.href === href &&
+          node.sizes === sizes,
       )
     )
-      problems.push(`missing or stale ${rel} link for ${file}`);
+      problems.push(`invalid ${rel} link or sizes for ${file}`);
   }
   const canonical = link("canonical")?.href;
   const title = text(nodes.find((node) => node.tagName === "title")).trim();
