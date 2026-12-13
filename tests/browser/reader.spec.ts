@@ -11,6 +11,40 @@ const FORMULA = "/blog/백준-13489번-vještica/";
 const NESTED_LIST = "/blog/2024-lg-cns-채용연계형-인턴-지원-및-합격-후기/";
 const DARK_BACKGROUND = "rgb(17, 23, 33)";
 
+test("a rounded responsive image keeps its reserved height at 200% text", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 945 });
+  const { promise, resolve } = Promise.withResolvers<void>();
+  await page.route("**/_astro/*.webp", async (route) => {
+    await promise;
+    await route.continue();
+  });
+  try {
+    await page.goto("/blog/1162번-도로포장/", {
+      waitUntil: "domcontentloaded",
+    });
+    await page.evaluate(async () => {
+      document.documentElement.style.fontSize = "200%";
+      await document.fonts.ready;
+    });
+    const image = page.locator("article[data-pagefind-body] img").first();
+    await image.scrollIntoViewIfNeeded();
+    const height = () =>
+      image.evaluate((img) => img.getBoundingClientRect().height);
+    const before = await height();
+    expect(before).toBeGreaterThan(200);
+    expect(await image.evaluate((img: HTMLImageElement) => img.complete)).toBe(
+      false,
+    );
+    resolve();
+    await image.evaluate((img: HTMLImageElement) => img.decode());
+    expect(await height()).toBeCloseTo(before, 2);
+  } finally {
+    resolve();
+  }
+});
+
 test("a full-resolution image opens by keyboard, zooms and returns focus without moving the page", async ({
   page,
 }) => {

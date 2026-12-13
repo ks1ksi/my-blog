@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { attrs, readPages, walk } from "./site-output.mjs";
+import { createHash } from "node:crypto";
+import { attrs, readPages, text, walk } from "./site-output.mjs";
 import { SITE_URL } from "../src/config/site.mjs";
 
 const root = path.resolve(process.argv[2] ?? "dist");
@@ -20,6 +21,11 @@ for (const unexpected of [
     failures.push(`unexpected development artifact in output: ${unexpected}`);
 }
 const pages = readPages(root);
+const headers = fs.readFileSync(path.join(root, "_headers"), "utf8");
+const scripts =
+  headers
+    .match(/^\s*Content-Security-Policy:.*?script-src ([^;\n]+)/im)?.[1]
+    ?.split(/\s+/) ?? [];
 let posts = 0;
 let mathPages = 0;
 let images = 0;
@@ -68,6 +74,15 @@ for (const [source, dest] of redirects) {
 }
 
 for (const page of pages.values()) {
+  // Check the actual HTML, including whitespace. A stale hash can disable
+  // the pre-paint theme or the navigation fallback without a build error.
+  for (const node of page.nodes.filter((node) => node.tagName === "script")) {
+    const { src, type } = attrs(node);
+    if (type === "application/ld+json" || src) continue;
+    const hash = createHash("sha256").update(text(node)).digest("base64");
+    if (!scripts.includes(`'sha256-${hash}'`))
+      fail(page, `inline script is not in _headers: sha256-${hash}`);
+  }
   const nodes = page.nodes.map((node) => ({
     tag: node.tagName,
     ...attrs(node),
@@ -138,6 +153,15 @@ for (const page of pages.values()) {
   if (!meta("robots")?.includes("noindex")) indexableUrls.add(page.url.href);
   const post =
     page.relative.startsWith("blog/") && page.relative !== "blog/index.html";
+  const styles = page.nodes
+    .filter((node) => node.tagName === "style")
+    .map(text)
+    .join("\n");
+  if (
+    styles.includes(".article-heading") !== post ||
+    styles.includes(".hero-bio") !== (page.relative === "index.html")
+  )
+    fail(page, "page-specific styles do not match the route");
   if (post) {
     posts++;
     if (!nodes.some((node) => "data-pagefind-body" in node))
@@ -174,6 +198,15 @@ for (const page of pages.values()) {
         fail(page, "image requires a source and dimensions");
       if (node.srcset && !node.sizes)
         fail(page, "responsive image is missing sizes");
+      if (
+        node.srcset &&
+        node["data-astro-image"] === "constrained" &&
+        !styles.includes(`aspect-ratio:${node.width}/${node.height}}`)
+      )
+        fail(
+          page,
+          `responsive image is missing its reserved aspect ratio: ${node.src}`,
+        );
       for (const candidate of node.srcset?.split(/,\s+/) ?? []) {
         const [src, size] = candidate.trim().split(/\s+/);
         const target = new URL(src, page.url);

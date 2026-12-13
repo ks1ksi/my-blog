@@ -15,52 +15,9 @@
     padding-inline: var(--space-2);
     font-size: var(--text-sm);
   }
-  .hero-description {
-    font-size: var(--text-base);
-    gap: 0 0.625rem;
-    margin-top: 0.65rem;
-  }
-  .hero-description span {
-    font-size: var(--text-md);
-    gap: 0.625rem;
-  }
-  .home-stack {
-    gap: 2rem;
-  }
-  .topic-nav {
-    gap: 0 var(--space-4);
-    margin-top: 0.625rem;
-  }
-  .topic-nav a {
-    font-size: var(--text-sm);
-  }
   .section-heading h2,
   .contact-section h2 {
     font-size: 1.375rem;
-  }
-  .contact-section {
-    gap: 0.3rem;
-    flex-direction: column;
-  }
-  .contact-links {
-    gap: 0 var(--space-4);
-  }
-  .tag-index {
-    column-gap: var(--space-6);
-  }
-  .tag-index a {
-    font-size: var(--text-sm);
-    gap: var(--space-2);
-  }
-  article[data-pagefind-body] {
-    font-size: var(--text-base);
-  }
-  .post-navigation {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .post-navigation-next {
-    grid-column: auto;
-    text-align: left;
   }
 }
 @media (max-height: 430px) {
@@ -69,17 +26,6 @@
   }
   main {
     padding-block-start: var(--space-4);
-  }
-}
-/* Below the 640px gutter step, code is a size smaller with narrower insets
-   so more of each line fits before scrolling. */
-@media (max-width: 639px) {
-  article[data-pagefind-body] pre,
-  .copy-code-wrapper {
-    --code-inline: 0.875rem;
-  }
-  article[data-pagefind-body] pre {
-    font-size: 0.8125rem;
   }
 }
 @media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
@@ -156,20 +102,6 @@
   .primary-nav :is(a, button) {
     padding-inline: 0.3rem;
   }
-  .topic-nav {
-    gap: 0 0.72rem;
-  }
-  .topic-nav a {
-    font-size: var(--text-xs);
-  }
-  .hero-description,
-  .hero-description span {
-    font-size: var(--text-sm);
-    gap: 0.45rem;
-  }
-  .tag-index {
-    column-gap: var(--space-4);
-  }
   .footer-inner {
     align-items: flex-start;
     flex-direction: column;
@@ -235,8 +167,7 @@
 
 @media (scripting: none) {
   #theme-toggle,
-  #magnifying-glass,
-  .comments > summary {
+  #magnifying-glass {
     display: none;
   }
 }

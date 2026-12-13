@@ -5,14 +5,17 @@ import {
   copyFile,
   mkdir,
 } from "node:fs/promises";
-import { resolve, join } from "node:path";
+import { resolve, join, relative, sep } from "node:path";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import subsetFont from "subset-font";
 import fontverter from "fontverter";
 import { create as readFont } from "fontkitten";
+import { parse } from "parse5";
+import { pageAssets, staticImports } from "./page-assets.mjs";
 import { readFontCache, writeFontCache } from "./font-cache.mjs";
 import {
+  UI_FEATURES,
   addFontMarkup,
   documentCharacters,
   pageOnlyCharacters,
@@ -64,9 +67,11 @@ async function walk(dir) {
     )
   ).flat();
 }
-async function subset(characters, name) {
+async function subset(characters, name, keepFeatures) {
   const hash = createHash("sha256")
     .update(sourceHash)
+    .update(name)
+    .update(keepFeatures?.join("") ?? "*")
     .update(characters)
     .digest("hex")
     .slice(0, 16);
@@ -77,6 +82,7 @@ async function subset(characters, name) {
       output = await subsetFont(font, characters, {
         targetFormat: "woff2",
         preserveNameIds: nameIds,
+        keepFeatures,
       });
       await writeFontCache(cacheFile, output);
     }
@@ -102,12 +108,15 @@ const files = await walk(root);
 const pages = files.filter((file) => file.endsWith(".html"));
 const documents = new Map();
 const shared = new Set();
+const modules = new Map();
 // Dialog feedback, loading states and error messages aren't in the HTML.
 // Derive their Hangul from the actual browser bundles, including lazy chunks.
 for (const file of files.filter(
   (file) => file.startsWith(join(root, "_astro")) && file.endsWith(".js"),
 )) {
   const script = await readFile(file, "utf8");
+  const url = "/" + relative(root, file).split(sep).join("/");
+  modules.set(url, staticImports(url, script));
   const text = (script.match(/\p{Script=Hangul}+/gu) ?? []).join("");
   for (const char of supportedCharacters(text)) shared.add(char);
 }
@@ -115,19 +124,27 @@ for (const file of pages) {
   const html = await readFile(file, "utf8");
   if (html.includes("data-page-font"))
     throw new Error(`Page was already subset: ${file}`);
-  const chars = documentCharacters(html);
-  documents.set(file, { html, content: supportedCharacters(chars.content) });
+  const document = parse(html);
+  const chars = documentCharacters(document);
+  documents.set(file, {
+    html,
+    content: supportedCharacters(chars.content),
+    assets: pageAssets(document, modules),
+  });
   for (const char of supportedCharacters(chars.shared)) shared.add(char);
 }
 const uiText = [...shared]
   .sort((a, b) => a.codePointAt(0) - b.codePointAt(0))
   .join("");
-const uiHref = await subset(uiText, "seungil-sans-ui");
+const uiHref = await subset(uiText, "seungil-sans-ui", UI_FEATURES);
 const uiMarkup = uiFontMarkup(uiHref, uiText);
-for (const [file, { html, content }] of documents) {
+for (const [file, { html, content, assets }] of documents) {
   const chars = pageOnlyCharacters(content, shared);
   const href = chars ? await subset(chars, "seungil-sans") : undefined;
-  await writeFile(file, addFontMarkup(html, uiHref, uiMarkup, href, chars));
+  await writeFile(
+    file,
+    addFontMarkup(html, uiHref, uiMarkup, href, chars, assets),
+  );
 }
 await copyFile(
   join(packageRoot, "dist/LICENSE.txt"),

@@ -4,6 +4,24 @@ export const SUBSET_FAMILY = "Seungil Sans";
 export const UI_FAMILY = `${SUBSET_FAMILY} UI`;
 const FONT_NAME_IDS = new Set([1, 3, 4, 6, 16, 21, 25]);
 
+// Pretendard exposes hundreds of optional alternates for just the ASCII
+// alphabet. Keep shaping, positioning and the tabular figures used in dates
+// and counts. Article-specific glyphs still use the font's full feature set.
+export const UI_FEATURES = [
+  "ccmp",
+  "locl",
+  "rlig",
+  "liga",
+  "clig",
+  "calt",
+  "rvrn",
+  "kern",
+  "mark",
+  "mkmk",
+  "cpsp",
+  "tnum",
+];
+
 // Rebuild only the SFNT name table. Glyphs, metrics, hinting and variation
 // tables are unchanged. Renaming respects Pretendard's reserved font name.
 export function renameFont(font) {
@@ -114,7 +132,7 @@ function characters(text) {
     .join("");
 }
 
-export function documentCharacters(html) {
+export function documentCharacters(document) {
   const shared = [BASE_CHARACTERS];
   const content = [];
   const visit = (node, target) => {
@@ -140,7 +158,7 @@ export function documentCharacters(html) {
     for (const child of node.childNodes ?? []) visit(child, target);
     if (node.content) visit(node.content, target);
   };
-  visit(parse(html));
+  visit(typeof document === "string" ? parse(document) : document);
   return { shared: characters(shared), content: characters(content) };
 }
 
@@ -180,7 +198,14 @@ export function uiFontMarkup(href, characters) {
   return `<style data-ui-font="${UI_FAMILY}">@font-face{font-family:"${UI_FAMILY}";font-style:normal;font-weight:45 920;font-display:swap;src:url("${href}") format("woff2");unicode-range:${unicodeRange(characters)}}</style>`;
 }
 
-export function addFontMarkup(html, uiHref, uiMarkup, href, chars) {
+export function addFontMarkup(
+  html,
+  uiHref,
+  uiMarkup,
+  href,
+  chars,
+  assets = {},
+) {
   // Let the preload scanner start both requests before reading inline CSS.
   const viewport = /<meta name="viewport"[^>]*>/;
   if (!viewport.test(html))
@@ -193,9 +218,13 @@ export function addFontMarkup(html, uiHref, uiMarkup, href, chars) {
     )
     .join("");
   return html
-    .replace(viewport, (match) => match + preloads)
+    .replace(viewport, (match) => match + preloads + (assets.preloads ?? ""))
     .replace(
       "</head>",
-      () => uiMarkup + (href ? subsetMarkup(href, chars) : "") + "</head>",
+      () =>
+        uiMarkup +
+        (href ? subsetMarkup(href, chars) : "") +
+        (assets.styles ?? "") +
+        "</head>",
     );
 }
