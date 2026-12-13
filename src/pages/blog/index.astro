@@ -33,7 +33,7 @@ const postCount = postsByYear.reduce(
     <div data-pagefind-ignore>
       <div class="page-heading">
         <h1>모든 글</h1>
-        <p>글 {postCount}개</p>
+        <p>{postCount}개</p>
       </div>
       <div class="archive-years">
         {postsByYear.map(({ year, posts }, yearIndex) => (

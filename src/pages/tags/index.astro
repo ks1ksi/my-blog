@@ -1,6 +1,7 @@
 ---
 import Layout from "@layouts/Layout.astro";
 import Container from "@components/Container.astro";
+import TagName from "@components/TagName.astro";
 import { getTagsWithPosts } from "@lib/content";
 import { createBreadcrumbJsonLd, getCanonicalUrl } from "@lib/seo";
 
@@ -20,13 +21,13 @@ const jsonLd = createBreadcrumbJsonLd([
   <Container size="page">
     <div class="page-heading">
       <h1>태그</h1>
-      <p>태그 {tags.length}개</p>
+      <p>{tags.length}개</p>
     </div>
     <ul class="tag-index">
       {tags.map(({ tag, count }) => (
         <li>
-          <a href={`/tags/${tag}/`}>
-            <span>#{tag}</span>
+          <a href={`/tags/${tag}/`} aria-label={`#${tag}, 글 ${count}개`}>
+            <TagName tag={tag} />
             <span class="tag-count">{count}</span>
           </a>
         </li>

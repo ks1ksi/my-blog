@@ -15,6 +15,7 @@ Personal blog built with Astro, Tailwind CSS v4, MDX, KaTeX, Giscus, and Pagefin
 - `npm run test:browser:install` (one-time local Chromium, WebKit and Firefox installation)
 - `npm run test:browser` (after building)
 - `npm run audit:layout` (all routes against a running local preview on port 4321)
+- `npm run audit:layout -- --large-text` (200% text with archive years and outlines expanded)
 - `npm run check:production -- --commit <full commit SHA>`
 
 `build` gates formatting, unit tests, tag taxonomy, and Astro types before

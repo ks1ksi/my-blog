@@ -73,4 +73,17 @@ describe("open search visual viewport", () => {
     expect(dialog.style.cssText).toBe("");
     expect(() => stop()).not.toThrow();
   });
+
+  it("switches to compact controls on short windows without VisualViewport", () => {
+    vi.stubGlobal("visualViewport", null);
+    vi.stubGlobal("innerHeight", 320);
+    stop = trackSearchViewport(dialog);
+    expect(dialog.hasAttribute("data-compact")).toBe(false);
+    vi.stubGlobal("innerHeight", 220);
+    window.dispatchEvent(new Event("resize"));
+    expect(dialog.hasAttribute("data-compact")).toBe(true);
+    stop();
+    window.dispatchEvent(new Event("resize"));
+    expect(dialog.hasAttribute("data-compact")).toBe(false);
+  });
 });

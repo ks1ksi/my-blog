@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openWithLargeText } from "./large-text";
 
 async function openSearch(page: Page) {
   await page.locator("#magnifying-glass").click();
@@ -133,6 +134,10 @@ test("search has a constrained CSS fallback without VisualViewport", async ({
   await openSearch(page);
   await expectControlsInside(page, 16, 304);
   await expectScrollableResults(page);
+  await page.setViewportSize({ width: 320, height: 188 });
+  await expect(page.locator("#search-dialog")).toHaveAttribute("data-compact");
+  await expectControlsInside(page, 0, 188);
+  await expectScrollableResults(page);
 });
 
 test("desktop search keeps its centered layout", async ({ page }) => {
@@ -143,6 +148,42 @@ test("desktop search keeps its centered layout", async ({ page }) => {
   expect(bounds).not.toBeNull();
   expect(Math.abs(bounds!.y + bounds!.height / 2 - 450)).toBeLessThan(2);
   expect(bounds!.width).toBeLessThanOrEqual(640);
+});
+
+test("the search input stays usable at 200% text size with the keyboard open", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 660 });
+  await openWithLargeText(page, "/");
+  const input = await openSearch(page);
+  const clear = page.locator("#search-clear");
+  const close = page.locator("#search-close");
+  for (const height of [660, 220]) {
+    await page.setViewportSize({ width: 320, height });
+    if (height === 220) {
+      await expect(page.locator("#search-dialog")).toHaveAttribute(
+        "data-compact",
+      );
+    }
+    // The clear and close controls used to shrink the field to zero.
+    const bounds = (await input.boundingBox())!;
+    const clearBounds = (await clear.boundingBox())!;
+    const closeBounds = (await close.boundingBox())!;
+    expect(bounds.width).toBeGreaterThanOrEqual(120);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(clearBounds.x);
+    expect(clearBounds.width).toBeGreaterThanOrEqual(44);
+    expect(closeBounds.width).toBeGreaterThanOrEqual(44);
+    if (height === 220) {
+      expect(clearBounds.x + clearBounds.width).toBeLessThan(closeBounds.x);
+    }
+    await expectControlsInside(page, 0, height);
+    await expectScrollableResults(page);
+  }
+  await clear.click();
+  await expect(input).toHaveValue("");
+  await expect(input).toBeFocused();
+  await close.click();
+  await expect(page.locator("#magnifying-glass")).toBeFocused();
 });
 
 test("typing before the index is ready, keyboard traversal and pagination keep a single input", async ({

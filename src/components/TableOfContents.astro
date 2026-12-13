@@ -9,7 +9,9 @@ const toc = buildToc(Astro.props.headings);
 
 <details data-table-of-contents class="table-of-contents">
   <summary>
-    목차 <span>{toc.length}개 섹션</span>
+    <span>
+      목차 <span class="toc-count">{toc.length}개 섹션</span>
+    </span>
   </summary>
   <nav aria-label="글 목차">
     <ul>

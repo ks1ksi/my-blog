@@ -1,6 +1,6 @@
 @media (max-width: 767px) {
   :root {
-    --header-height: 4rem;
+    --header-height: min(4rem, 80px);
   }
   main {
     padding-block: var(--space-8) var(--space-12);
@@ -19,15 +19,6 @@
   .primary-nav :is(a, button) {
     padding-inline: var(--space-2);
     font-size: var(--text-sm);
-  }
-  .hero {
-    grid-template-columns: minmax(0, 1fr);
-    padding-block: 0.5rem 0;
-  }
-  .hero .river-scene {
-    grid-area: 2 / 1;
-    width: min(100%, 26rem);
-    margin: var(--space-3) auto 0;
   }
   .hero-description {
     font-size: var(--text-base);
@@ -59,31 +50,7 @@
   .contact-links {
     gap: 0 var(--space-4);
   }
-  .post-card {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 0.375rem;
-    padding-block: 1.25rem 1.5rem;
-  }
-  .post-card-title {
-    font-size: 1.19rem;
-    grid-column: 1;
-  }
-  .post-card-description {
-    grid-column: 1;
-    font-size: var(--text-md);
-  }
-  .post-card-meta {
-    grid-area: 1/1;
-    gap: 0 0.75rem;
-  }
-  .post-card-meta time {
-    flex-basis: auto;
-    font-size: var(--text-xs);
-    line-height: 1.7;
-    margin: 0;
-  }
   .tag-index {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: var(--space-6);
   }
   .tag-index a {
@@ -101,6 +68,14 @@
     text-align: left;
   }
 }
+@media (max-height: 430px) {
+  :root {
+    --header-height: 60px;
+  }
+  main {
+    padding-block-start: var(--space-4);
+  }
+}
 /* Below the 640px gutter step, code is a size smaller with narrower insets
    so more of each line fits before scrolling. */
 @media (max-width: 639px) {
@@ -114,19 +89,19 @@
 }
 @media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
   #search-dialog {
-    --search-top-gap: max(var(--space-4), env(safe-area-inset-top));
-    --search-bottom-gap: max(var(--space-4), env(safe-area-inset-bottom));
+    --search-top-gap: max(16px, env(safe-area-inset-top));
+    --search-bottom-gap: max(16px, env(safe-area-inset-bottom));
     --search-margin: 0;
     --search-bottom: auto;
-    --search-padding: var(--space-4);
+    --search-padding: min(var(--space-4), 16px);
   }
 }
 #search-dialog[data-panned] {
-  --search-top-gap: 1rem;
-  --search-bottom-gap: 1rem;
+  --search-top-gap: 16px;
+  --search-bottom-gap: 16px;
   --search-margin: 0;
   --search-bottom: auto;
-  --search-padding: 1rem;
+  --search-padding: 16px;
 }
 #search-dialog {
   top: calc(var(--search-viewport-top, 0px) + var(--search-top-gap, 0px));
@@ -142,14 +117,19 @@
   padding: var(--search-padding, var(--space-6));
 }
 #search-dialog[data-compact] {
-  --search-padding: 0.5rem;
-  --search-top-gap: 0.35rem;
-  --search-bottom-gap: 0.35rem;
+  --search-padding: 8px;
+  --search-top-gap: 6px;
+  --search-bottom-gap: 6px;
+  --search-close-width: max(44px, 2rem);
 }
 #search-dialog[data-compact] .search-heading {
   position: absolute;
-  right: 0.5rem;
-  top: calc(0.5rem + 3px);
+  right: var(--search-padding);
+  top: calc(var(--search-padding) + 3px);
+}
+#search-dialog[data-compact] #search-close {
+  width: var(--search-close-width);
+  padding-inline: 0;
 }
 #search-dialog[data-compact] .search-heading h2 {
   position: absolute;
@@ -159,7 +139,16 @@
   overflow: hidden;
 }
 #search-dialog[data-compact] .search-field {
-  margin-right: 3.7rem;
+  margin-right: calc(var(--search-close-width) + 8px);
+}
+#search-dialog[data-compact] .search-field > svg {
+  display: none;
+}
+#search-dialog[data-compact] #search-summary:not(:empty) {
+  margin-block: 4px 0;
+}
+#search-dialog[data-compact] .search-result {
+  padding-block: 6px;
 }
 @media (max-width: 374px) {
   .header-actions,
@@ -203,6 +192,23 @@
   }
   .primary-nav :is(a, button) {
     padding-inline: 0.2rem;
+  }
+}
+/* Keep short Korean navigation labels intact when the text is enlarged. */
+@container (width < 14rem) {
+  .site-header > div {
+    padding-inline: 3vw;
+  }
+  .header-inner {
+    gap: 4px;
+  }
+  .primary-nav :is(a, button) {
+    white-space: nowrap;
+  }
+}
+@container (width < 10rem) {
+  .primary-nav :is(a, button) {
+    padding-inline: 2px;
   }
 }
 @media (max-width: 319px) {

@@ -1,0 +1,7 @@
+---
+type Props = { tag: string };
+const { tag } = Astro.props;
+// Adjacent nodes keep copied text intact and give the hash its own color.
+---
+
+<span class="tag-name">{[<span class="tag-prefix">#</span>, tag]}</span>

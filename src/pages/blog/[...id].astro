@@ -89,19 +89,35 @@ const jsonLd = [
         {post.data.title}
       </h1>
       <div class="article-meta">
-        <div>
-          <FormattedDate date={post.data.date} />
-        </div>
-        <span aria-hidden="true">·</span>
-        {post.body && <div>{readingTime(post.body)}</div>}
-        {post.data.tags && post.data.tags.length > 0 && (
-          <span aria-hidden="true">·</span>
+        <FormattedDate date={post.data.date} />
+        {post.body && (
+          <span class="reading-time">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="8" cy="8" r="6.4" />
+              <path d="M8 4.4V8l2.4 1.5" />
+            </svg>
+            {readingTime(post.body)}
+          </span>
         )}
-        {post.data.tags?.map((tag) => (
-          <a href={`/tags/${tag}/`} class="post-tag">
-            #{tag}
-          </a>
-        ))}
+        {post.data.tags && post.data.tags.length > 0 && (
+          <div class="article-tags">
+            {post.data.tags.map((tag) => (
+              <a href={`/tags/${tag}/`} class="post-tag">
+                #{tag}
+              </a>
+            ))}
+          </div>
+        )}
       </div>
     </div>
     {headings.length > 0 && <TableOfContents headings={headings} />}

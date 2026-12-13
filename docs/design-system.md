@@ -50,8 +50,12 @@ comment actions, text and interactive elements in both modes.
   52rem including gutters. Keep its breakpoints in sync with the image
   `sizes` attribute in `src/lib/markdown.ts`.
 - Wide lists pair dates and tags with the title and summary. Narrow lists
-  stack metadata above each title. The title link covers the row, with
-  separate tag links. Visited links use a distinct text color.
+  stack metadata above each title. Lists and the home illustration use two
+  columns when the available width reaches 45rem, including at larger text
+  sizes. The title link covers the row, with separate tag links.
+- `TagName` puts the literal hash in its own span. CSS `::first-letter` can
+  include both a leading punctuation mark and the next letter. Keep the tag
+  link as tall as its grid cell when a neighboring name wraps.
 - Figures have intrinsic dimensions, responsive variants and descriptive
   alternatives. A lead image can load early. Unlinked figures with alt text
   open in a dialog, retaining the current preview until the full image loads.
@@ -71,7 +75,9 @@ comment actions, text and interactive elements in both modes.
   Korean typing. Only the latest query may update results. The result list
   scrolls independently when a phone keyboard changes the visual viewport.
 - Images support keyboard opening, close, Escape, a separate tab, and toggling
-  between fit and full size. Link-wrapped images keep their original behavior.
+  between fit and full size. At full size, Tab reaches the image and arrow
+  keys pan it. Overflowing captions also join the Tab order. Link-wrapped images
+  keep their original behavior.
 - The header stays on an opaque background throughout a page swap. Body and
   link colors change together. Reduced-motion preferences disable transitions.
 

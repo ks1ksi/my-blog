@@ -7,6 +7,7 @@ import path from "node:path";
 
 const base = "http://127.0.0.1:4321";
 const widths = [320, 390, 768, 1280];
+const largeText = process.argv.includes("--large-text");
 const routes = walk("dist")
   .filter((file) => file.endsWith(".html"))
   .map(
@@ -48,10 +49,19 @@ async function checkWidth(browser, engine, width) {
     for (const route of routes) {
       try {
         await page.goto(base + route, { timeout: 20000 });
-        const issues = await page.evaluate(async () => {
-          await document.fonts.ready;
+        const issues = await page.evaluate(async (largeText) => {
           const failures = [];
           const root = document.documentElement;
+          if (largeText) {
+            root.style.fontSize = "200%";
+            for (const section of document.querySelectorAll(
+              "details[data-year-details], details[data-table-of-contents]",
+            ))
+              section.open = true;
+            if (getComputedStyle(root).fontSize !== "32px")
+              failures.push("expected 200% text size");
+          }
+          await document.fonts.ready;
           if (root.scrollWidth > root.clientWidth + 1)
             failures.push(
               `document width ${root.scrollWidth} / ${root.clientWidth}`,
@@ -81,8 +91,17 @@ async function checkWidth(browser, engine, width) {
           for (const image of document.images)
             if (image.complete && !image.naturalWidth)
               failures.push(`failed image ${image.currentSrc || image.src}`);
+          for (const node of document.querySelectorAll(
+            "main h1, .hero .river-scene, .tag-index a",
+          )) {
+            const rect = node.getBoundingClientRect();
+            if (!rect.width || !rect.height)
+              failures.push(
+                `empty ${node.tagName}.${node.getAttribute("class")}`,
+              );
+          }
           return failures;
-        });
+        }, largeText);
         issues.forEach(fail);
       } catch (error) {
         fail(`${route} ${error.message}`);
@@ -111,12 +130,16 @@ const summary = {
   build: identity,
   engines: ["chromium", "firefox", "webkit"],
   widths,
+  textScale: largeText ? 2 : 1,
   pages: routes.length,
   checks: 3 * widths.length * routes.length,
   problems,
 };
 await mkdir("render-audit", { recursive: true });
-await writeFile("render-audit/layout.json", JSON.stringify(summary, null, 2));
+await writeFile(
+  largeText ? "render-audit/layout-large.json" : "render-audit/layout.json",
+  JSON.stringify(summary, null, 2),
+);
 console.log(
   JSON.stringify(
     {

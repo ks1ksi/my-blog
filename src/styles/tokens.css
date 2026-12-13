@@ -45,7 +45,7 @@
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-bold: 680;
-  --header-height: 4.5rem;
+  --header-height: min(4.5rem, 88px);
   --tracking-tight: -0.025em;
   --tracking-display: -0.04em;
   --space-1: 0.25rem;

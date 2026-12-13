@@ -1,6 +1,7 @@
 ---
 import Layout from "@layouts/Layout.astro";
 import Container from "@components/Container.astro";
+import TagName from "@components/TagName.astro";
 import ArrowCard from "@components/ArrowCard.astro";
 import BackToPrevious from "@components/BackToPrevious.astro";
 import { type BlogPost, getTagsWithPosts } from "@lib/content";
@@ -37,8 +38,9 @@ const jsonLd = createBreadcrumbJsonLd([
     <div data-pagefind-ignore>
       <BackToPrevious href="/tags/">모든 태그</BackToPrevious>
       <div class="page-heading tag-heading">
-        <p class="eyebrow">주제</p>
-        <h1>#{id}</h1>
+        <h1>
+          <TagName tag={id} />
+        </h1>
         <p>글 {posts.length}개</p>
       </div>
       <ul class="post-list">

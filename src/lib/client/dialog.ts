@@ -25,9 +25,11 @@ function containFallbackFocus(event: FocusEvent) {
     event.target instanceof Node &&
     !dialog.contains(event.target)
   ) {
-    dialog
-      .querySelector<HTMLElement>("input, button")
-      ?.focus({ preventScroll: true });
+    // The zoom button may still be hidden while the original is loading.
+    const target = dialog.querySelector<HTMLElement>(
+      "input:enabled, [data-close]",
+    );
+    target?.focus({ preventScroll: true });
   }
 }
 

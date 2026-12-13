@@ -22,6 +22,9 @@ export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
 
   const setZoom = (zoomed: boolean, x = 0.5, y = 0.5) => {
     frame.toggleAttribute("data-zoomed", zoomed);
+    // Include the scroll area in the modal's Tab order only while panning.
+    if (zoomed) frame.tabIndex = 0;
+    else frame.removeAttribute("tabindex");
     zoom.textContent = zoomed ? "화면 맞춤" : "원본 크기";
     frame.scrollTo(
       zoomed ? x * frame.scrollWidth - frame.clientWidth / 2 : 0,
@@ -30,6 +33,10 @@ export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
   };
 
   const resize = () => {
+    for (const text of [caption, feedback]) {
+      if (text.scrollHeight > text.clientHeight) text.tabIndex = 0;
+      else text.removeAttribute("tabindex");
+    }
     const fits =
       !fullImage?.naturalWidth ||
       (fullImage.naturalWidth <= frame.clientWidth &&
@@ -58,6 +65,7 @@ export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
       frame.replaceChildren(preview);
     }
     showReaderModal(dialog);
+    caption.scrollTop = feedback.scrollTop = 0;
     close.focus({ preventScroll: true });
     setZoom(false);
     resize();
@@ -71,6 +79,7 @@ export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
       if (photo !== fullImage || !dialog.hasAttribute("open")) return;
       feedback.textContent =
         "원본을 불러오지 못했습니다. 새 탭에서 다시 열어 보세요.";
+      resize();
     };
     photo.src = source.src;
   };
@@ -110,10 +119,31 @@ export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
     },
     { once: true },
   );
-  window.addEventListener(
-    "resize",
-    () => {
-      if (dialog.hasAttribute("open")) resize();
+  const onResize = () => {
+    if (dialog.hasAttribute("open")) resize();
+  };
+  if (typeof ResizeObserver === "function") {
+    const observer = new ResizeObserver(onResize);
+    for (const element of [frame, caption, feedback]) observer.observe(element);
+    signal.addEventListener("abort", () => observer.disconnect(), {
+      once: true,
+    });
+  } else {
+    window.addEventListener("resize", onResize, options);
+  }
+  // WebKit does not consistently pan a focused overflow region with arrows.
+  frame.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+        return;
+      const dx =
+        Number(event.key === "ArrowRight") - Number(event.key === "ArrowLeft");
+      const dy =
+        Number(event.key === "ArrowDown") - Number(event.key === "ArrowUp");
+      if (!dx && !dy) return;
+      event.preventDefault();
+      frame.scrollBy(40 * dx, 40 * dy);
     },
     options,
   );

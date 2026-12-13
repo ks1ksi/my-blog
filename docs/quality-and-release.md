@@ -46,6 +46,7 @@ mobile device emulation. The suite exercises the following behavior.
   replacement stylesheets, load failure/retry, and interrupted loading
 - Theme persistence, system appearance, and local/session storage denial
 - Article heading links, native hash history, and back-to-top
+- Tag colors, post counts, full-height links and navigation labels at larger text sizes
 - Clipboard and deferred comment loading, including failure and retry
 - 320px reflow, up to 200% text size, and dialog bounds. With reduced motion
   enabled, capture each frame during text enlargement and restoration to catch
@@ -75,7 +76,9 @@ visual, and real user performance verification remain separate.
 Run `npm run preview -- --host 127.0.0.1 --port 4321` after a production
 build. Run `npm run audit:layout` to check every built route in Chromium,
 Firefox and WebKit at 320, 390, 768 and 1280 CSS pixels. The report goes
-to `render-audit/layout.json`. Run `node scripts/header-render-audit.mjs` to
+to `render-audit/layout.json`. Repeat with `npm run audit:layout -- --large-text`
+to check 200% text with archive years and outlines expanded. This writes
+`render-audit/layout-large.json`. Run `node scripts/header-render-audit.mjs` to
 inspect navigation filmstrips for both themes. Stop the preview with
 `npm run preview -- stop` when using Astro's background mode.
 

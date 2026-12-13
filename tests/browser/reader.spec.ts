@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { SITE_COLORS } from "../../src/lib/brand";
+import { openWithLargeText } from "./large-text";
 
 const PHOTO = "/blog/2024---2025-회고/";
 const ARTICLE = "/blog/ostep-33-event-based-concurrency/";
@@ -83,6 +84,43 @@ test("a failed full-size download keeps a usable preview and close control", asy
   await expect(trigger).toBeFocused();
 });
 
+test("enlarged text leaves space to see and pan the photo on short screens", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 660 });
+  await openWithLargeText(page, PHOTO);
+  await page.locator(".image-trigger").first().click();
+  const viewer = page.locator("#image-viewer");
+  const frame = viewer.locator(".viewer-frame");
+  const close = viewer.getByRole("button", { name: "이미지 닫기" });
+  const zoom = viewer.locator("[data-zoom]");
+  await expect(zoom).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 220 });
+  const original = viewer.getByRole("link", { name: "새 탭에서 열기" });
+  for (const control of [original, zoom, close]) {
+    const box = (await control.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.y + box.height).toBeLessThanOrEqual(70);
+  }
+  expect((await frame.locator("img").boundingBox())!.height).toBeGreaterThan(
+    90,
+  );
+  await zoom.click();
+  await close.focus();
+  await page.keyboard.press("Tab");
+  await expect(frame).toBeFocused();
+  const start = await frame.evaluate((node) => node.scrollLeft);
+  await page.keyboard.press("ArrowRight");
+  await expect
+    .poll(() => frame.evaluate((node) => node.scrollLeft))
+    .toBeGreaterThan(start);
+  await page.keyboard.press("Tab");
+  await expect(viewer.locator(".viewer-caption")).toBeFocused();
+  await close.click();
+  await expect(viewer).not.toBeVisible();
+});
+
 test("image controls and full-size dialog pass WCAG checks", async ({
   page,
 }) => {
@@ -97,6 +135,29 @@ test("image controls and full-size dialog pass WCAG checks", async ({
   await page.locator(".image-trigger").first().click();
   await expect(page.locator("#image-viewer [data-zoom]")).toBeVisible();
   await check();
+});
+
+test("the home illustration and footer links stay intact with large text", async ({
+  page,
+}) => {
+  await openWithLargeText(page, "/");
+  for (const width of [375, 768, 1024]) {
+    await page.setViewportSize({ width, height: 1024 });
+    const scene = (await page.locator(".river-scene").boundingBox())!;
+    expect(scene.width).toBeGreaterThanOrEqual(280);
+    expect(scene.x + scene.width).toBeLessThanOrEqual(width);
+    const wrapped = await page.locator(".footer-links a").evaluateAll((links) =>
+      links.some((link) => {
+        const range = new Range();
+        range.selectNodeContents(link);
+        return (
+          range.getBoundingClientRect().height >
+          parseFloat(getComputedStyle(link).lineHeight) * 1.5
+        );
+      }),
+    );
+    expect(wrapped).toBe(false);
+  }
 });
 
 test("narrow screens reflow long URLs, inline code, menus and articles with larger text", async ({
@@ -269,6 +330,8 @@ test("an embedded browser without showModal can search and enlarge images", asyn
   await photo.click();
   await expect(page.locator("#image-viewer [data-close]")).toBeFocused();
   await expect(page.locator("#image-viewer img")).toBeVisible();
+  await page.locator(".site-brand").focus();
+  await expect(page.locator("#image-viewer [data-close]")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(photo).toBeFocused();
   await expect(page.locator("body")).not.toHaveAttribute(

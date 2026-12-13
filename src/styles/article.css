@@ -8,9 +8,25 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-1) var(--space-4);
   font-size: var(--text-sm);
   color: var(--color-muted);
+}
+.reading-time {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.reading-time svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+.article-tags {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 0 var(--space-3);
 }
 .article-title {
   font-size: var(--text-display);
@@ -23,7 +39,7 @@
 }
 .table-of-contents {
   margin-bottom: var(--space-8);
-  padding-inline: var(--space-4);
+  padding-inline: min(var(--space-4), 4vw);
   border-radius: var(--radius);
   background: var(--color-surface-muted);
 }
@@ -47,6 +63,7 @@
 }
 :is(.table-of-contents, .comments) > summary::before {
   content: "";
+  flex: none;
   width: 0.4375rem;
   height: 0.4375rem;
   margin-inline: 0.125rem 0.25rem;
@@ -58,7 +75,9 @@
 :is(.table-of-contents, .comments)[open] > summary::before {
   transform: rotate(45deg);
 }
-.table-of-contents > summary > span {
+.toc-count {
+  display: inline-block;
+  margin-inline-start: 0.2em;
   font-size: var(--text-xs);
   font-weight: var(--weight-regular);
   color: var(--color-muted);
@@ -342,12 +361,13 @@ article[data-pagefind-body] .copy-code-wrapper pre {
 .footer-inner,
 .footer-links {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-1) var(--space-4);
 }
 .footer-links {
-  gap: var(--space-6);
+  column-gap: var(--space-6);
 }
 .footer-links a {
   display: inline-flex;

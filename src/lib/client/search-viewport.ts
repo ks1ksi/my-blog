@@ -1,11 +1,13 @@
 // Mobile keyboards can resize/pan the visual viewport without changing dvh.
-// Keep this subscription scoped to an open dialog; CSS handles the fallback.
+// Older webviews only report window resizes. Listen while the dialog is open.
 export function trackSearchViewport(dialog: HTMLDialogElement) {
   const viewport = window.visualViewport;
-  if (!viewport) return () => {};
+  const target = viewport ?? window;
 
   const update = () => {
-    dialog.toggleAttribute("data-compact", viewport.height < 265);
+    const height = viewport?.height ?? window.innerHeight;
+    dialog.toggleAttribute("data-compact", height < 265);
+    if (!viewport) return;
     dialog.toggleAttribute(
       "data-panned",
       viewport.offsetTop > 0 || viewport.height + 32 < window.innerHeight,
@@ -21,12 +23,12 @@ export function trackSearchViewport(dialog: HTMLDialogElement) {
   };
 
   update();
-  viewport.addEventListener("resize", update);
-  viewport.addEventListener("scroll", update);
+  target.addEventListener("resize", update);
+  viewport?.addEventListener("scroll", update);
 
   return () => {
-    viewport.removeEventListener("resize", update);
-    viewport.removeEventListener("scroll", update);
+    target.removeEventListener("resize", update);
+    viewport?.removeEventListener("scroll", update);
     dialog.removeAttribute("data-compact");
     dialog.removeAttribute("data-panned");
     dialog.style.removeProperty("--search-viewport-height");
