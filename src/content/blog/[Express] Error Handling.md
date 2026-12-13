@@ -115,6 +115,6 @@ function wrapAsync(fn) {
 
 wrapAsync로 감싼 모습이다. 비동기 에러가 발생하면 catch->next를 거쳐 사전에 정의한 에러 핸들링 미들웨어로 에러가 넘어간다. 이 때 error의 종류에 따라 다른 메세지를 건네주는 등 간결한 코드 작성이 가능해진다.
 
-[출처: http://thecodebarbarian.com/80-20-guide-to-express-error-handling.html](http://thecodebarbarian.com/80-20-guide-to-express-error-handling.html)
+[The 80/20 Guide to Express Error Handling](https://thecodebarbarian.com/80-20-guide-to-express-error-handling.html)
 
 > 1달동안 글을 안썼더니 글쓰는게 너무 어색해졌다. 앞으로 자주 써야겠다.

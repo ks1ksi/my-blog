@@ -11,7 +11,7 @@ tags:
 
 난 CAM (Cloud Application Modernization) 직무로 썼다.
 
-[여기](https://www.lgcns.com/careers/job/build-center/) 가고싶어서..
+[LG CNS 빌드센터](https://www.lgcns.com/kr/careers/jobs/buildcenter-launchcenter)에 가고 싶어서..
 
 ![[2024 LG CNS 채용연계형 인턴 지원 및 합격 후기-1703087821031.jpeg|자율근무와 역할에 대한 책임을 설명하는 LG CNS 조직문화 안내]]
 

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import fontverter from "fontverter";
 import subsetFont from "subset-font";
 import {
+  UI_FEATURES,
   addFontMarkup,
   documentCharacters,
   pageOnlyCharacters,
@@ -23,6 +24,15 @@ function tables(font) {
     );
   }
   return result;
+}
+
+function layoutTags(table) {
+  const offset = table.readUInt16BE(6);
+  const count = table.readUInt16BE(offset);
+  return Array.from({ length: count }, (_, index) => {
+    const start = offset + 2 + index * 6;
+    return table.toString("ascii", start, start + 4);
+  });
 }
 
 function names(font) {
@@ -126,12 +136,22 @@ describe("font subsetting preserves type design and attribution", () => {
       expect(names(renamed.font).get(id), `name ${id}`).toEqual(
         names(original).get(id),
       );
-    const subset = await subsetFont(renamed.font, "Seungil 김승일 회고 2026", {
-      targetFormat: "woff2",
-      preserveNameIds: renamed.nameIds,
-    });
+    const subset = await subsetFont(
+      renamed.font,
+      "AV Seungil 김승일 회고 0123456789",
+      {
+        targetFormat: "woff2",
+        preserveNameIds: renamed.nameIds,
+        keepFeatures: UI_FEATURES,
+      },
+    );
     const sfnt = await fontverter.convert(subset, "sfnt");
-    expect(tables(sfnt).get("fvar")).toEqual(after.get("fvar"));
+    const ui = tables(sfnt);
+    expect(ui.get("fvar")).toEqual(after.get("fvar"));
+    expect(layoutTags(ui.get("GPOS"))).toContain("kern");
+    const alternates = layoutTags(ui.get("GSUB"));
+    expect(alternates).toContain("tnum");
+    expect(alternates).not.toContain("aalt");
     expect(names(sfnt).get(13)?.join(" ")).toContain("SIL Open Font License");
     expect(names(sfnt).get(1)).toContain("Seungil Sans");
     expect(subset.length).toBeLessThan(original.length);

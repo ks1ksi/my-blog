@@ -104,6 +104,9 @@ describe("full articles in feed readers", () => {
     expect(feed(block)).toBe(
       '<pre><code class="language-cpp">  a &lt; 2;\n// 한글\n</code></pre>',
     );
+    expect(feed(`<div class="copy-code-wrapper">${block}</div>`)).toBe(
+      feed(block),
+    );
   });
 
   it("presents one TeX expression without a duplicate visual or hidden formula", () => {

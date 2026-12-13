@@ -139,4 +139,4 @@ props만 사용하면 멀리 **떨어진 컴포넌트에게 데이터를 전달�
 _나중에 Vue 디자인 패턴에 대해 더 공부해봐야겠다. _
 
 
-출처: [v3.ko.vuejs.org/guide](https://v3.ko.vuejs.org/guide/component-provide-inject.html)
+출처는 [Vue 공식 가이드의 Provide / Inject](https://ko.vuejs.org/guide/components/provide-inject)이다.

@@ -8,11 +8,9 @@
 @import "./tokens.css";
 @import "./base.css";
 @import "./layout.css";
-@import "./article.css";
 @import "./search.css";
 @import "./responsive.css";
 
-@plugin "@tailwindcss/typography";
 @custom-variant dark (&:is(.dark *));
 
 /* Touch browsers can retain :hover after a tap, including on history

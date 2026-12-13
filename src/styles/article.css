@@ -1,3 +1,5 @@
+@import "./prose.css";
+
 .article-heading {
   margin-block: var(--space-6) var(--space-8);
   display: grid;
@@ -101,34 +103,16 @@
   border-left: 1px solid var(--color-border);
 }
 article[data-pagefind-body] {
-  @apply prose prose-neutral prose-headings:font-semibold prose-img:mx-auto max-w-none;
+  color: var(--color-text);
   font-size: 1.0625rem;
   line-height: 1.85;
   overflow-wrap: anywhere;
-  --tw-prose-body: var(--color-text);
-  --tw-prose-headings: var(--color-text-strong);
-  --tw-prose-links: var(--color-accent);
-  --tw-prose-bold: var(--color-text-strong);
-  --tw-prose-counters: var(--color-muted);
-  --tw-prose-bullets: var(--color-muted);
-  --tw-prose-hr: var(--color-border);
-  --tw-prose-quotes: var(--color-text-strong);
-  --tw-prose-quote-borders: var(--color-accent);
-  --tw-prose-captions: var(--color-muted);
-  --tw-prose-code: var(--color-text-strong);
-  --tw-prose-pre-code: var(--astro-code-foreground);
-  --tw-prose-pre-bg: var(--astro-code-background);
-  --tw-prose-th-borders: var(--color-border-strong);
-  --tw-prose-td-borders: var(--color-border);
 }
 /* Explicit semantic colors also update descendants consistently after a theme
    switch; relying only on inherited color left stale values in WebKit. */
 article[data-pagefind-body] li > p,
 .post-navigation a > span:not(.eyebrow) {
   color: var(--color-text);
-}
-.footer-inner > p {
-  color: var(--color-muted);
 }
 article[data-pagefind-body] :is(h2, h3, h4):target {
   background: var(--color-accent-subtle);
@@ -137,10 +121,9 @@ article[data-pagefind-body] :is(h2, h3, h4):target {
   border-radius: var(--radius-sm);
 }
 article[data-pagefind-body] blockquote {
-  font-style: normal;
-  font-weight: var(--weight-regular);
-  padding-left: 1em;
-  border-left-width: 3px;
+  padding-inline-start: 1em;
+  border-inline-start: 3px solid var(--color-accent);
+  color: var(--color-text-strong);
 }
 /* At 200% text size, four levels of em-based indents can consume a phone's
    entire reading column. Leave enough room for both markers and content. */
@@ -154,6 +137,9 @@ article[data-pagefind-body] ul > li {
   padding-inline-start: min(0.375em, 1.25vw);
 }
 article[data-pagefind-body] a {
+  color: var(--color-accent);
+  font-weight: var(--weight-medium);
+  text-decoration-line: underline;
   overflow-wrap: anywhere;
   text-underline-offset: 4px;
   text-decoration-color: var(--color-link-decoration);
@@ -172,6 +158,7 @@ article[data-pagefind-body]
 /* Photos and screenshots share the rounded corners of code blocks; the inset
    hairline keeps white screenshots from bleeding into the page. */
 article[data-pagefind-body] img {
+  margin-inline: auto;
   border-radius: var(--radius);
   outline: 1px solid rgb(0 0 0 / 0.08);
   outline-offset: -1px;
@@ -182,9 +169,6 @@ article[data-pagefind-body] img {
      do not glare against the dark page. */
   filter: brightness(0.86);
 }
-/* Scoped to the article attribute so these outrank the typography plugin's
-   `.prose` rules, which add backticks around inline code and quotation marks
-   around blockquotes. */
 article[data-pagefind-body] code:not(pre code) {
   display: inline-block;
   max-inline-size: 100%;
@@ -193,16 +177,12 @@ article[data-pagefind-body] code:not(pre code) {
   white-space: normal;
   overflow-wrap: anywhere;
   padding-inline: min(0.375rem, 6px);
-  @apply rounded-md py-0.5 font-mono text-[0.875em];
+  border-radius: var(--radius-sm);
+  padding-block: 0.125rem;
+  font-size: 0.875em;
   background: var(--color-surface-muted);
   color: var(--color-text-strong);
   font-weight: var(--weight-regular);
-}
-article[data-pagefind-body] code:not(pre code)::before,
-article[data-pagefind-body] code:not(pre code)::after,
-article[data-pagefind-body] blockquote p:first-of-type::before,
-article[data-pagefind-body] blockquote p:last-of-type::after {
-  content: none;
 }
 /* One weight of JetBrains Mono (Latin only). Browsers fetch it only on pages
    that show code; Hangul comments use the article subsets. */
@@ -231,6 +211,8 @@ article[data-pagefind-body] pre,
   background-color: var(--astro-code-background);
 }
 article[data-pagefind-body] pre {
+  color: var(--astro-code-foreground);
+  font-weight: var(--weight-regular);
   padding: 0.875rem var(--code-inline);
   overflow-x: auto;
   overscroll-behavior-inline: contain;
@@ -240,12 +222,6 @@ article[data-pagefind-body] pre {
   word-break: normal;
   overflow-wrap: normal;
   white-space: pre;
-}
-/* Reserve the toolbar during hydration without a blank bar when JS is off. */
-@media (scripting: enabled) {
-  article[data-pagefind-body] pre:not([data-copy-ready]) {
-    padding-top: calc(var(--code-header) + 0.875rem + 1px);
-  }
 }
 article[data-pagefind-body] :is(pre, code) {
   font-family: var(--font-mono);
@@ -279,6 +255,20 @@ article :is(.katex-display, [data-math-line]) {
 article table :is(td, th) {
   min-width: 5em;
   overflow-wrap: break-word;
+}
+article table.numeric-table {
+  display: table;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+article table.numeric-table :is(th, td) {
+  padding-inline: 0.15em;
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+article table.numeric-table th {
+  background: var(--color-surface-muted);
 }
 article :is(.katex-display, [data-math-line]) {
   padding-block: 0.35em;
@@ -376,33 +366,39 @@ article[data-pagefind-body] .copy-code-wrapper pre {
     background: var(--color-accent-subtle);
   }
 }
-.site-footer {
-  padding-block: var(--space-8);
-  border-top: 1px solid var(--color-border);
-  color: var(--color-muted);
-  font-size: var(--text-xs);
+
+@media (max-width: 767px) {
+  article[data-pagefind-body] {
+    font-size: var(--text-base);
+  }
+  .post-navigation {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .post-navigation-next {
+    grid-column: auto;
+    text-align: left;
+  }
 }
-.footer-inner,
-.footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-4);
+/* Below the 640px gutter step, code is a size smaller with narrower insets
+   so more of each line fits before scrolling. */
+@media (max-width: 639px) {
+  article[data-pagefind-body] pre,
+  .copy-code-wrapper {
+    --code-inline: 0.875rem;
+  }
+  article[data-pagefind-body] pre {
+    font-size: 0.8125rem;
+  }
 }
-.footer-links {
-  column-gap: var(--space-6);
-}
-.footer-links a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-height: 44px;
-  min-width: 24px;
-  color: var(--color-muted);
-  @variant hover-or-focus {
-    color: var(--color-text-strong);
-    text-decoration: underline;
-    text-underline-offset: 4px;
+@media (scripting: none) {
+  .copy-code-wrapper {
+    grid-template-rows: 0 auto;
+  }
+  article[data-pagefind-body] .copy-code-wrapper pre {
+    border-top: 0;
+    border-radius: var(--radius);
+  }
+  .comments > summary {
+    display: none;
   }
 }

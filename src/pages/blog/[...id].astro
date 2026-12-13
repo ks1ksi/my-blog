@@ -1,4 +1,5 @@
 ---
+import "../../styles/article.css";
 import { render } from "astro:content";
 import Layout from "@layouts/Layout.astro";
 import Container from "@components/Container.astro";
@@ -79,6 +80,7 @@ const jsonLd = [
   tags={post.data.tags}
   jsonLd={jsonLd}
   hasMath={remarkPluginFrontmatter.hasMath === true}
+  earlyMath={remarkPluginFrontmatter.earlyMath === true}
 >
   <Container size="article">
     <div>

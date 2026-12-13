@@ -27,6 +27,12 @@ const sizes = (href) => {
 const stylesheets = links
   .filter((link) => link.rel === "stylesheet")
   .map((link) => sizes(link.href));
+const fonts = links
+  .filter((link) => link.rel === "preload" && link.as === "font")
+  .map((link) => sizes(link.href));
+const modules = links
+  .filter((link) => link.rel === "modulepreload")
+  .map((link) => sizes(link.href));
 const inlineStyles = homeNodes
   .filter((node) => node.tagName === "style")
   .map((node) => {
@@ -45,6 +51,9 @@ console.log(
     {
       stylesheets,
       inlineStyles,
+      fonts,
+      modules,
+      homePreloadedFontBytes: fonts.reduce((sum, item) => sum + item.bytes, 0),
       homeHtmlBytes: home.length,
       homeHtmlGzipBytes: gzipSync(home).length,
       homeBlockingCssRequests: stylesheets.length,

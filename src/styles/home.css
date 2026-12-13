@@ -1,0 +1,172 @@
+@reference "./global.css";
+
+.home-stack {
+  container: home / inline-size;
+  display: grid;
+  gap: clamp(2.5rem, 5vw, 4rem);
+}
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  column-gap: var(--space-6);
+  padding-block: 0.5rem 0;
+}
+.hero-bio {
+  align-self: end;
+}
+.hero .river-scene {
+  grid-area: 2 / 1;
+  align-self: center;
+  width: min(100%, 26rem);
+  margin: var(--space-3) auto 0;
+}
+/* Test the available text width so enlarging the bio cannot hide the river. */
+@container home (width >= 45rem) {
+  .hero {
+    grid-template-columns: minmax(20rem, 0.85fr) minmax(0, 1.15fr);
+    padding-block: var(--space-3);
+  }
+  .hero .river-scene {
+    grid-area: 1 / 2 / 3;
+    width: 100%;
+    margin: 0;
+  }
+}
+.hero h1 {
+  font-size: var(--text-hero);
+  font-weight: 740;
+  color: var(--color-text-strong);
+  letter-spacing: -0.048em;
+  line-height: 1.12;
+}
+.hero h1::after {
+  content: "";
+  display: inline-block;
+  width: 0.14em;
+  height: 0.14em;
+  background: var(--color-brand);
+  margin-left: 0.067em;
+}
+.hero-description {
+  container-type: inline-size;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  margin-top: var(--space-4);
+  letter-spacing: -0.012em;
+  line-height: 1.6;
+}
+.hero-description span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: var(--text-base);
+  font-weight: var(--weight-regular);
+  color: var(--color-muted);
+}
+.hero-description span::before {
+  content: "";
+  height: 0.8em;
+  border-left: 1px solid var(--color-border-strong);
+  opacity: 0.55;
+}
+@container (width < 19em) {
+  .hero-description span {
+    flex-basis: 100%;
+  }
+  .hero-description span::before {
+    display: none;
+  }
+}
+.topic-nav {
+  display: flex;
+  align-self: start;
+  flex-wrap: wrap;
+  gap: 0 clamp(0.875rem, 2vw, 1.5rem);
+  margin-top: var(--space-4);
+}
+.topic-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12em;
+  min-height: 44px;
+  color: var(--color-accent);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  letter-spacing: -0.015em;
+  @variant hover-or-focus {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+.topic-nav a::before {
+  content: "#";
+  opacity: 0.64;
+  font-size: 0.95em;
+}
+.contact-section {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-4);
+}
+.contact-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6);
+  font-size: var(--text-sm);
+}
+.contact-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 0.28em;
+}
+
+@media (max-width: 767px) {
+  .hero-description {
+    font-size: var(--text-base);
+    gap: 0 0.625rem;
+    margin-top: 0.65rem;
+  }
+  .hero-description span {
+    font-size: var(--text-md);
+    gap: 0.625rem;
+  }
+  .home-stack {
+    gap: 2rem;
+  }
+  .topic-nav {
+    gap: 0 var(--space-4);
+    margin-top: 0.625rem;
+  }
+  .topic-nav a {
+    font-size: var(--text-sm);
+  }
+  .contact-section {
+    gap: 0.3rem;
+    flex-direction: column;
+  }
+  .contact-links {
+    gap: 0 var(--space-4);
+  }
+}
+
+@media (max-width: 374px) {
+  .topic-nav {
+    gap: 0 0.72rem;
+  }
+  .topic-nav a {
+    font-size: var(--text-xs);
+  }
+  .hero-description,
+  .hero-description span {
+    font-size: var(--text-sm);
+    gap: 0.45rem;
+  }
+}

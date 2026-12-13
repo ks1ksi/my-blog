@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="484" height="216" viewBox="0 0 484 216">
+  <title>Two cycles sharing vertex c</title>
+  <rect width="484" height="216" fill="#f8faff"/>
+  <g fill="none" stroke-width="4" stroke-linejoin="round">
+    <path stroke="#1b64da" d="M58 52H242V164H58Z"/>
+    <path stroke="#51627e" d="M242 52H426V164Z"/>
+  </g>
+  <g fill="#fff" stroke="#1b64da" stroke-width="3">
+    <circle cx="58" cy="52" r="23"/>
+    <circle cx="58" cy="164" r="23"/>
+    <circle cx="242" cy="52" r="23" fill="#1b64da"/>
+    <circle cx="242" cy="164" r="23"/>
+    <g stroke="#51627e">
+      <circle cx="426" cy="52" r="23"/>
+      <circle cx="426" cy="164" r="23"/>
+    </g>
+  </g>
+  <g fill="#191f28" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="bold">
+    <text x="58" y="60">a</text>
+    <text x="58" y="172">b</text>
+    <text x="242" y="60" fill="white">c</text>
+    <text x="242" y="172">d</text>
+    <text x="426" y="60">e</text>
+    <text x="426" y="172">f</text>
+  </g>
+</svg>

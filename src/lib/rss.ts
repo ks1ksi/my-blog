@@ -114,7 +114,26 @@ export function absolutizeRssHtml(
       }
     }
     if ("childNodes" in node) {
-      if (postUrl)
+      if (postUrl) {
+        // The code toolbar is a site enhancement. Keep only the actual
+        // preformatted block in the feed, including its language and spaces.
+        node.childNodes = node.childNodes.map((child) => {
+          if (
+            "tagName" in child &&
+            child.tagName === "div" &&
+            child.attrs.some(
+              (attr) =>
+                attr.name === "class" && attr.value === "copy-code-wrapper",
+            ) &&
+            child.childNodes.length === 1 &&
+            child.childNodes[0].nodeName === "pre"
+          ) {
+            const pre = child.childNodes[0];
+            pre.parentNode = node;
+            return pre;
+          }
+          return child;
+        });
         node.childNodes = node.childNodes.filter(
           (child) =>
             ![
@@ -126,6 +145,7 @@ export function absolutizeRssHtml(
               "embed",
             ].includes(child.nodeName) && child.nodeName !== "#comment",
         );
+      }
       node.childNodes.forEach(visit);
     }
   }

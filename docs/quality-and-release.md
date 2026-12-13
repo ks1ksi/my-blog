@@ -54,6 +54,8 @@ mobile device emulation. The suite exercises the following behavior.
   link prefetching can download the same archive twice. Font preloads and
   intent-based search loading remain independent.
 - Clipboard and deferred comment loading, including failure and retry
+- Code frames and keyboard focus while enhancement scripts are delayed
+- Responsive image height before and after decoding a rounded image candidate
 - 320px reflow, up to 200% text size, and dialog bounds. With reduced motion
   enabled, capture each frame during text enlargement and restoration to catch
   transient header overflow.
@@ -76,6 +78,32 @@ Automated axe checks do not establish full WCAG conformance. Playwright WebKit
 is not a test on actual Safari hardware; mobile emulation does not establish
 physical iPhone or Samsung Internet behavior. Manual device, screen-reader,
 visual, and real user performance verification remain separate.
+
+### Performance measurements
+
+`node scripts/measure-build.mjs dist` reports uncompressed and gzip sizes for
+the homepage, including the preloaded WOFF2 files and static module imports.
+The homepage HTML already contains the inline CSS. Count it only once.
+
+After deployment, audit the same clean commit in the default Chrome installation
+and in the separate browser installed by Playwright. Use separate working
+directories to preserve both sets of JSON reports.
+
+```sh
+export AUDIT_COMMIT="$(git rev-parse HEAD)"
+audit="$PWD/scripts/lighthouse-audit.mjs"
+mkdir -p tmp/audit/default tmp/audit/testing
+(cd tmp/audit/default && node "$audit")
+export CHROME_PATH="$(node -p 'require("@playwright/test").chromium.executablePath()')"
+(cd tmp/audit/testing && node "$audit")
+```
+
+Keep every run. Compare the median of the three mobile runs per page, and
+report the individual desktop run. The summary records total transfer, external
+transfer and render-blocking origins to help diagnose browser-specific changes.
+The audit uses the default Lighthouse throttling and scoring in both browsers.
+Lab scores vary with the host, browser, and network. See [Chrome's scoring
+guide](https://developer.chrome.com/docs/lighthouse/performance/performance-scoring/).
 
 ### Local checks across all pages
 

@@ -6,6 +6,32 @@ const origin = process.env.AUDIT_ORIGIN ?? "https://ks1ksi.io";
 const expected = process.env.AUDIT_COMMIT;
 const outputDir = "lighthouse-reports";
 
+// Preserve the actual result even if a browser, extension or network proxy
+// adds work. Only log origins, never resource paths or query strings.
+function networkSummary(report) {
+  const requests = report.audits["network-requests"].details.items;
+  const pageOrigin = new URL(report.finalDisplayedUrl).origin;
+  const blocking =
+    report.audits["render-blocking-insight"].details?.items ?? [];
+  let totalBytes = 0;
+  let externalBytes = 0;
+  for (const request of requests) {
+    if (!/^https?:/.test(request.url)) continue;
+    totalBytes += request.transferSize;
+    if (new URL(request.url).origin !== pageOrigin)
+      externalBytes += request.transferSize;
+  }
+  return {
+    totalBytes,
+    externalBytes,
+    renderBlocking: blocking.map(({ url, totalBytes, wastedMs }) => ({
+      origin: new URL(url).origin,
+      bytes: totalBytes,
+      wastedMs,
+    })),
+  };
+}
+
 async function identity() {
   const response = await fetch(
     `${origin}/build-info.json?audit=${Date.now()}`,
@@ -49,6 +75,13 @@ for (const [page, path] of [
       const report = JSON.parse(readFileSync(output, "utf8"));
       if (report.runtimeError)
         throw new Error(JSON.stringify(report.runtimeError));
+      if (
+        report.finalDisplayedUrl !== new URL(path, origin).href ||
+        report.configSettings.formFactor !== device
+      )
+        throw new Error(
+          `Unexpected Lighthouse target for ${page} on ${device}`,
+        );
       const result = {
         page,
         device,
@@ -56,6 +89,7 @@ for (const [page, path] of [
         url: report.finalDisplayedUrl,
         version: report.lighthouseVersion,
         fetchTime: report.fetchTime,
+        network: networkSummary(report),
         scores: Object.fromEntries(
           Object.entries(report.categories).map(([name, category]) => [
             name,

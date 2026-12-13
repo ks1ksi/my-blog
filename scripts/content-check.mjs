@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { attrs, readPages, walk } from "./site-output.mjs";
+import { attrs, readPages, text, walk } from "./site-output.mjs";
 import { SITE_URL } from "../src/config/site.mjs";
 
 const root = path.resolve(process.argv[2] ?? "dist");
@@ -83,7 +83,10 @@ for (const page of pages.values()) {
   );
   const fontPreloads = nodes.filter(
     (node) =>
-      node.tag === "link" && node.rel === "preload" && node.as === "font",
+      node.tag === "link" &&
+      node.rel === "preload" &&
+      node.as === "font" &&
+      !("data-math-font" in node),
   );
   const uiFontStyles = page.nodes.filter(
     (node) => node.tagName === "style" && "data-ui-font" in attrs(node),
@@ -138,8 +141,29 @@ for (const page of pages.values()) {
   if (!meta("robots")?.includes("noindex")) indexableUrls.add(page.url.href);
   const post =
     page.relative.startsWith("blog/") && page.relative !== "blog/index.html";
+  const styles = page.nodes
+    .filter((node) => node.tagName === "style")
+    .map(text)
+    .join("\n");
+  if (
+    styles.includes(".article-heading") !== post ||
+    styles.includes(".hero-bio") !== (page.relative === "index.html")
+  )
+    fail(page, "page-specific styles do not match the route");
   if (post) {
     posts++;
+    if (!styles.includes("/_astro/jetbrains-mono-code-"))
+      fail(page, "article CSS does not use the optimized code font");
+    for (const pre of page.nodes.filter(
+      (node) =>
+        node.tagName === "pre" &&
+        attrs(node).class?.split(/\s+/).includes("astro-code"),
+    )) {
+      if (
+        !attrs(pre.parentNode).class?.split(/\s+/).includes("copy-code-wrapper")
+      )
+        fail(page, "highlighted code is missing its static toolbar frame");
+    }
     if (!nodes.some((node) => "data-pagefind-body" in node))
       fail(page, "missing search body");
     const published = Date.parse(meta("article:published_time"));
@@ -158,11 +182,22 @@ for (const page of pages.values()) {
     node.class?.split(/\s+/).includes("katex"),
   );
   const mathStyle = nodes.some(
-    (node) =>
-      node.tag === "link" &&
-      node.rel === "stylesheet" &&
-      node.href?.includes("katex-swap.min."),
+    (node) => node.tag === "style" && "data-math-css" in node,
   );
+  const mathPreloads = nodes.filter((node) => "data-math-font" in node);
+  if (
+    mathPreloads.length &&
+    (!hasMath ||
+      mathPreloads.length !== 2 ||
+      !mathPreloads.every(
+        (link) =>
+          link.rel === "preload" &&
+          link.as === "font" &&
+          "crossorigin" in link &&
+          styles.includes(link.href),
+      ))
+  )
+    fail(page, "math fonts must match the rendered math stylesheet");
   if (hasMath) mathPages++;
   if (hasMath !== mathStyle)
     fail(page, "math stylesheet does not match rendered formulas");
@@ -174,6 +209,15 @@ for (const page of pages.values()) {
         fail(page, "image requires a source and dimensions");
       if (node.srcset && !node.sizes)
         fail(page, "responsive image is missing sizes");
+      if (
+        node.srcset &&
+        node["data-astro-image"] === "constrained" &&
+        !styles.includes(`aspect-ratio:${node.width}/${node.height}}`)
+      )
+        fail(
+          page,
+          `responsive image is missing its reserved aspect ratio: ${node.src}`,
+        );
       for (const candidate of node.srcset?.split(/,\s+/) ?? []) {
         const [src, size] = candidate.trim().split(/\s+/);
         const target = new URL(src, page.url);

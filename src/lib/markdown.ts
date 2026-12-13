@@ -1,10 +1,27 @@
 import type { Root } from "hast";
 import type { VFile } from "vfile";
-import { visit } from "unist-util-visit";
+import { SKIP, visit } from "unist-util-visit";
 
 // Match Container's article width (52rem) and its responsive horizontal padding.
 const ARTICLE_IMAGE_SIZES =
   "(min-width: 64rem) 48rem, (min-width: 52rem) 49rem, (min-width: 40rem) calc(100vw - 3rem), calc(100vw - 2rem)";
+
+// Keep the painted <pre> in its original parent. Moving it after the first
+// paint can restart LCP and disconnect the reader's selection or focus.
+export function rehypeCodeFrames() {
+  return (tree: Root) => {
+    visit(tree, "element", (node, index, parent) => {
+      if (node.tagName !== "pre" || !parent || index === undefined) return;
+      parent.children[index] = {
+        type: "element",
+        tagName: "div",
+        properties: { className: ["copy-code-wrapper"] },
+        children: [node],
+      };
+      return SKIP;
+    });
+  };
+}
 
 // A pasted link should display its Korean path while retaining the encoded
 // destination. Leave user-provided labels, query parameters and code intact.
@@ -60,6 +77,9 @@ export function rehypeArticleImages() {
       if (earlyImage) {
         node.properties.loading ??= "eager";
         node.properties.fetchpriority ??= "high";
+        // Keep all responsive widths and full-size zoom. Trim the WebP
+        // transfer of lead JPEGs without recompressing PNG diagrams further.
+        if (/\.jpe?g$/i.test(src)) node.properties.quality ??= 75;
       }
     });
   };
@@ -69,11 +89,19 @@ export function rehypeArticleImages() {
 export function rehypeMathMetadata() {
   return (tree: Root, file: VFile) => {
     let hasMath = false;
-    visit(tree, "element", (node, _index, parent) => {
+    let earlyMath = false;
+    let precedingText = 0;
+    let largeBlock = false;
+    visit(tree, (node, _index, parent) => {
+      if (!hasMath && node.type === "text")
+        precedingText += node.value.trim().length;
+      if (node.type !== "element") return;
+      if (["img", "pre", "table"].includes(node.tagName)) largeBlock = true;
       if (
         node.properties.className instanceof Array &&
         node.properties.className.includes("katex")
       ) {
+        if (!hasMath) earlyMath = !largeBlock && precedingText < 300;
         hasMath = true;
         // An inline formula on its own line may contain an unbreakable term.
         // Inspect text siblings too, so a paragraph with prose keeps wrapping.
@@ -88,10 +116,12 @@ export function rehypeMathMetadata() {
           parent.properties.dataMathLine = "";
           parent.properties.tabIndex = 0;
         }
+        return SKIP;
       }
     });
     file.data.astro ??= {};
     file.data.astro.frontmatter ??= {};
     file.data.astro.frontmatter.hasMath = hasMath;
+    file.data.astro.frontmatter.earlyMath = earlyMath;
   };
 }

@@ -220,6 +220,17 @@ for (const { relative, nodes, url } of pages.values()) {
       (node) =>
         node.tagName === "article" && "data-pagefind-body" in attrs(node),
     );
+    for (const anchor of nodes.filter((node) => node.tagName === "a")) {
+      const label = text(anchor).trim().replace(/\s+/g, " ");
+      if (
+        /^(여기|여기를 클릭|클릭|링크|자세히 보기|click here|here)$/i.test(
+          label,
+        )
+      )
+        problems.push(
+          `describe the destination of "${label}": ${attrs(anchor).href}`,
+        );
+    }
     if (article && data)
       posts.set(canonical, { data, snapshot: articleSnapshot(article) });
     else problems.push("missing article or BlogPosting");

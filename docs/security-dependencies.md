@@ -25,7 +25,6 @@ was checked after a clean install on macOS with this setting.
 
 ## Scoped resolutions
 
-- The typography plugin resolves `postcss-selector-parser` 6.1.6.
 - SVGO resolves `css-what` 8.1.0.
 - The math plugins resolve the same KaTeX dependency used by the page CSS.
   Public formulas, the feed and the search index each have separate tests

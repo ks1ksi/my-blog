@@ -51,7 +51,6 @@
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
-    "@tailwindcss/typography": "^0.5.20",
     "@types/node": "^26.6.12",
     "fast-xml-parser": "^5.12.1",
     "fast-xml-validator": "^1.4.4",
@@ -73,9 +72,6 @@
   },
   "private": true,
   "overrides": {
-    "@tailwindcss/typography": {
-      "postcss-selector-parser": "6.1.6"
-    },
     "svgo": {
       "css-what": "8.1.0"
     },
