@@ -1,5 +1,6 @@
 import type { BlogPost } from "@lib/content";
 import { SITE, SOCIALS } from "@consts";
+import { brandAssetPath } from "@lib/brand";
 import { SITE_LOCALE } from "../config/site.mjs";
 
 const DESCRIPTION_MAX_LENGTH = 160;
@@ -160,7 +161,7 @@ export function getPostModifiedDate(post: BlogPost) {
 }
 
 export function getPostOgImagePath(post: BlogPost) {
-  return `/og/blog/${post.id}.png`;
+  return brandAssetPath(`/og/blog/${post.id}.png`);
 }
 
 export function getCanonicalUrl(pathname: string) {

@@ -27,10 +27,20 @@ The warm sun, train lights and moon balance the cool river and skyline.
 | Secondary text | `#5e6b7a` | `#b0b8c1` |
 | Links and focus | `#1b64da` | `#90c2ff` |
 
-The mark is defined in `src/lib/brand.ts`. The header, tab icons, Apple touch
-icon and Open Graph cards share the path. The cards use a 1200 by 630
-border-box canvas. Preserve its edge clearance when adjusting the title,
-date, tags or illustration. The Giscus styles under `public/giscus/` mirror
+The first letter of `ks1ksi` is the blue mark. The header and Open Graph cards
+use the same vector lettering from `src/lib/brand.ts`. Both k stems share a
+baseline and top edge, even when fonts are blocked. Below 20rem of available
+header width the first letter stands alone and the home link keeps its
+accessible name.
+
+The SVG tab icon follows the browser theme. Its ICO fallback includes 16, 32
+and 48px images with transparent corners. Home screen icons reverse the same
+mark onto blue. The maskable variant leaves extra room for a circular crop.
+The icon and share image URLs include a revision derived from the artwork.
+The original paths still work for clients that request them directly.
+
+The cards use a 1200 by 630 border-box canvas. Preserve its edge clearance when
+adjusting the title, date, tags or illustration. The Giscus styles under `public/giscus/` mirror
 the site palette. The theme tests check the shared colors, code highlighting,
 comment actions, text and interactive elements in both modes.
 

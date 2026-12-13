@@ -57,7 +57,7 @@ function renderOgImage(post: BlogPost) {
             justifyContent: "space-between",
           },
         },
-        brandLockup(52, 34),
+        brandLockup(52),
         h(
           "div",
           {

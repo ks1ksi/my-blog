@@ -2,7 +2,7 @@
 import "../styles/global.css";
 import { ClientRouter } from "astro:transitions";
 import { SITE } from "@consts";
-import { SITE_COLORS } from "@lib/brand";
+import { brandAssetPath, SITE_COLORS } from "@lib/brand";
 import devFontStyles from "../styles/search-fonts.css?url";
 import katexStyles from "katex/dist/katex-swap.min.css?url";
 
@@ -22,7 +22,7 @@ interface Props {
 const {
   title,
   description,
-  image = "/og.png",
+  image = brandAssetPath("/og.png"),
   type = "website",
   publishedTime,
   modifiedTime,
@@ -61,9 +61,23 @@ const toIsoString = (date: string | Date) =>
   </style>
 </noscript>
 {import.meta.env.DEV && <link rel="stylesheet" href={devFontStyles} />}
-<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-<link rel="icon" href="/favicon.ico" sizes="48x48" />
-<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link
+  rel="icon"
+  href={brandAssetPath("/favicon.ico")}
+  sizes="16x16 32x32 48x48"
+/>
+<link
+  rel="icon"
+  href={brandAssetPath("/favicon.svg")}
+  type="image/svg+xml"
+  sizes="any"
+/>
+<link
+  rel="apple-touch-icon"
+  href={brandAssetPath("/apple-touch-icon.png")}
+  sizes="180x180"
+/>
+<link rel="manifest" href={brandAssetPath("/site.webmanifest")} />
 {hasMath && <link rel="stylesheet" href={katexStyles} />}
 <link
   rel="alternate"

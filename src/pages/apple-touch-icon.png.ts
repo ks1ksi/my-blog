@@ -1,8 +1,5 @@
 import type { APIRoute } from "astro";
-import { markSvg } from "@lib/brand";
+import { appIconSvg } from "@lib/brand";
 import { pngResponse, renderSvgPng } from "@lib/og";
 
-// iOS rounds the corners itself, so the square fills the whole icon.
-const svg = markSvg("light", 0);
-
-export const GET: APIRoute = () => pngResponse(renderSvgPng(svg, 180));
+export const GET: APIRoute = () => pngResponse(renderSvgPng(appIconSvg(), 180));

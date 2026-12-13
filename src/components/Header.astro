@@ -1,7 +1,12 @@
 ---
 import Container from "@components/Container.astro";
 import { SITE } from "@consts";
-import { BRAND_HANDLE, MARK_PATH, MARK_STROKE_WIDTH } from "@lib/brand";
+import {
+  BRAND_HANDLE,
+  LETTERS,
+  MARK_PATH,
+  WORDMARK_VIEW_BOX,
+} from "@lib/brand";
 import ThemeToggle from "@components/ThemeToggle.astro";
 const pathname = Astro.url.pathname;
 const current = (path: string) =>
@@ -22,16 +27,21 @@ const current = (path: string) =>
         aria-label={`${BRAND_HANDLE}, ${SITE.TITLE} 홈`}
       >
         <svg
-          class="brand-mark"
-          viewBox="0 0 100 100"
-          width="28"
-          height="28"
+          class="brand-wordmark"
+          viewBox={WORDMARK_VIEW_BOX}
+          preserveAspectRatio="xMinYMid slice"
+          width="72"
+          height="18"
+          fill="currentColor"
           aria-hidden="true"
         >
-          <rect width="100" height="100" rx="22" />
-          <path d={MARK_PATH} stroke-width={MARK_STROKE_WIDTH} />
+          <path class="brand-mark" d={MARK_PATH} />
+          <g class="brand-letters">
+            {LETTERS.map(({ x, path }) => (
+              <path transform={`translate(${x} 0)`} d={path} />
+            ))}
+          </g>
         </svg>
-        <span>{BRAND_HANDLE}</span>
       </a>
       <div class="header-actions">
         <nav aria-label="주요 메뉴" class="primary-nav">

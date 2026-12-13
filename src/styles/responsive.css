@@ -10,11 +10,6 @@
   }
   .site-brand {
     font-size: var(--text-base);
-    gap: 0.45rem;
-  }
-  .brand-mark {
-    width: 25px;
-    height: 25px;
   }
   .primary-nav :is(a, button) {
     padding-inline: var(--space-2);
@@ -157,7 +152,6 @@
   }
   .site-brand {
     font-size: var(--text-sm);
-    gap: 0.3rem;
   }
   .primary-nav :is(a, button) {
     padding-inline: 0.3rem;
@@ -183,7 +177,12 @@
   }
 }
 @container (width < 20rem) {
-  .site-brand > span {
+  /* The first letter doubles as the standalone icon on narrow headers. */
+  .brand-wordmark {
+    width: 25px;
+    height: 25px;
+  }
+  .brand-letters {
     display: none;
   }
   .header-actions,
@@ -211,9 +210,15 @@
     padding-inline: 2px;
   }
 }
-@media (max-width: 319px) {
-  .site-brand > span {
-    display: none;
+@supports not (container-type: inline-size) {
+  @media (max-width: 319px) {
+    .brand-wordmark {
+      width: 25px;
+      height: 25px;
+    }
+    .brand-letters {
+      display: none;
+    }
   }
 }
 @media (prefers-reduced-motion: reduce) {

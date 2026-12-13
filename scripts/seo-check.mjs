@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
+import { APP_ICONS, brandAssetPath, markSvg } from "../src/lib/brand.ts";
 import { SITE_URL, SITE_LOCALE } from "../src/config/site.mjs";
 import {
   array,
@@ -27,6 +28,32 @@ const naverVerification = "bf086187e0346e29d6a4cc46934cf84a85d74c76";
 
 if (!pages.size) throw new Error("No generated HTML. Build the site first.");
 
+const iconFiles = [
+  ["icon", "/favicon.ico"],
+  ["icon", "/favicon.svg"],
+  ["apple-touch-icon", "/apple-touch-icon.png"],
+  ["manifest", "/site.webmanifest"],
+];
+const svg = fs.readFileSync(path.join(root, "favicon.svg"), "utf8");
+if (svg.trim() !== markSvg("auto"))
+  check("favicon.svg", "stale or missing adaptive artwork");
+const manifest = JSON.parse(
+  fs.readFileSync(path.join(root, "site.webmanifest"), "utf8"),
+);
+for (const { name, size, purpose } of APP_ICONS) {
+  const file = `/icons/${name}.png`;
+  const icon = manifest.icons?.find((i) => i.src === brandAssetPath(file));
+  if (
+    icon?.sizes !== `${size}x${size}` ||
+    icon.type !== "image/png" ||
+    icon.purpose !== purpose
+  )
+    check("site.webmanifest", `missing or invalid ${file}`);
+  const png = await sharp(path.join(root, file)).metadata();
+  if (png.format !== "png" || png.width !== size || png.height !== size)
+    check(file, "launcher icon must match the declared resolution");
+}
+
 for (const { relative, nodes, url } of pages.values()) {
   const problems = [];
   const observed = nodes.map((node) => ({ tag: node.tagName, ...attrs(node) }));
@@ -37,6 +64,15 @@ for (const { relative, nodes, url } of pages.values()) {
     )?.content;
   const link = (rel) =>
     observed.find((node) => node.tag === "link" && node.rel === rel);
+  for (const [rel, file] of iconFiles) {
+    const href = brandAssetPath(file);
+    if (
+      !observed.some(
+        (node) => node.tag === "link" && node.rel === rel && node.href === href,
+      )
+    )
+      problems.push(`missing or stale ${rel} link for ${file}`);
+  }
   const canonical = link("canonical")?.href;
   const title = text(nodes.find((node) => node.tagName === "title")).trim();
   const description = meta("description")?.trim();
@@ -110,9 +146,9 @@ for (const { relative, nodes, url } of pages.values()) {
     )
       problems.push(`inconsistent ${prefix} preview`);
   }
-  const expectedImage = post
-    ? siteUrl(`/og${url.pathname.slice(0, -1)}.png`)
-    : siteUrl("/og.png");
+  const expectedImage = siteUrl(
+    brandAssetPath(post ? `/og${url.pathname.slice(0, -1)}.png` : "/og.png"),
+  );
   if (
     image !== expectedImage ||
     meta("og:image:type") !== "image/png" ||

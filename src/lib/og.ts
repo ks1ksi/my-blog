@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { Resvg } from "@resvg/resvg-js";
 import satori from "satori";
 import { nightRiverSvg } from "./river-scene";
-import { BRAND_HANDLE, markSvg, SITE_COLORS } from "@lib/brand";
+import { SITE_COLORS, wordmarkSvg } from "@lib/brand";
 
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
@@ -44,27 +44,17 @@ export function svgDataUri(svg: string) {
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 }
 
-/** The mark and handle, as they sit in the site header. */
-export function brandLockup(markSize: number, fontSize: number) {
+/** Keep the surrounding layout stable while using the header's vector lettering. */
+export function brandLockup(height: number) {
+  const inkHeight = height - 8;
   return h(
     "div",
-    {
-      style: {
-        display: "flex",
-        alignItems: "center",
-        gap: Math.round(markSize * 0.36),
-        color: OG_FOREGROUND,
-        fontSize,
-        fontWeight: 700,
-        letterSpacing: "-0.02em",
-      },
-    },
+    { style: { display: "flex", alignItems: "center", height } },
     h("img", {
-      src: svgDataUri(markSvg("dark")),
-      width: markSize,
-      height: markSize,
+      src: svgDataUri(wordmarkSvg("dark")),
+      width: inkHeight * 4,
+      height: inkHeight,
     }),
-    h("div", { style: { display: "flex" } }, BRAND_HANDLE),
   );
 }
 

@@ -25,7 +25,7 @@ export const GET: APIRoute = async () =>
               justifyContent: "space-between",
             },
           },
-          brandLockup(56, 38),
+          brandLockup(56),
           h(
             "div",
             { style: { display: "flex", color: OG_MUTED, fontSize: 28 } },

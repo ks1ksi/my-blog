@@ -21,7 +21,7 @@ const links = homeNodes
     Object.fromEntries(node.attrs.map(({ name, value }) => [name, value])),
   );
 const sizes = (href) => {
-  const data = fs.readFileSync(path.join(root, href));
+  const data = fs.readFileSync(path.join(root, href.split("?")[0]));
   return { href, bytes: data.length, gzipBytes: gzipSync(data).length };
 };
 const stylesheets = links
@@ -53,7 +53,11 @@ console.log(
         (sum, item) => sum + item.gzipBytes,
         0,
       ),
-      favicon: sizes(links.find((link) => link.rel === "icon").href),
+      favicon: sizes(
+        links.find(
+          (link) => link.rel === "icon" && link.type === "image/svg+xml",
+        ).href,
+      ),
       searchIndexBytes: searchFiles.reduce(
         (sum, file) => sum + fs.statSync(file).size,
         0,

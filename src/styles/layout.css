@@ -29,27 +29,20 @@
 .site-brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.625rem;
+  /* Keep a comfortable tap target when only the first letter is visible. */
+  flex-basis: 44px;
   font-size: var(--text-lg);
   min-height: 44px;
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-tight);
   color: var(--color-text-strong);
-  white-space: nowrap;
+}
+.brand-wordmark {
+  flex-shrink: 0;
+  width: 4em;
+  height: 1em;
+  overflow: hidden;
 }
 .brand-mark {
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-}
-.brand-mark rect {
   fill: var(--color-brand);
-}
-.brand-mark path {
-  fill: none;
-  stroke: var(--color-bg);
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .header-actions,
 .primary-nav {
