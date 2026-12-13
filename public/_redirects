@@ -1,5 +1,14 @@
 /og.jpg /og.png 301
 
+# Preserve shared links after correcting the problem number for 오큰수.
+/blog/백준-17928번-오큰수 /blog/백준-17298번-오큰수/ 301
+/blog/백준-17928번-오큰수/ /blog/백준-17298번-오큰수/ 301
+/ps/백준-17928번-오큰수 /blog/백준-17298번-오큰수/ 301
+/ps/백준-17928번-오큰수/ /blog/백준-17298번-오큰수/ 301
+/posts/백준-17928번-오큰수 /blog/백준-17298번-오큰수/ 301
+/posts/백준-17928번-오큰수/ /blog/백준-17298번-오큰수/ 301
+/og/blog/백준-17928번-오큰수.png /og/blog/백준-17298번-오큰수.png 301
+
 # The previous section indexes, with and without a trailing slash.
 /posts /blog/ 301
 /posts/ /blog/ 301

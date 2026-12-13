@@ -6,6 +6,7 @@ import { SITE_URL, SITE_LOCALE } from "../src/config/site.mjs";
 import {
   array,
   attrs,
+  elements,
   parseXml,
   readPages,
   text,
@@ -220,17 +221,34 @@ for (const { relative, nodes, url } of pages.values()) {
       (node) =>
         node.tagName === "article" && "data-pagefind-body" in attrs(node),
     );
-    for (const anchor of nodes.filter((node) => node.tagName === "a")) {
+    const linkedProblems = new Set();
+    const anchors = article
+      ? elements(article).filter((node) => node.tagName === "a")
+      : [];
+    for (const anchor of anchors) {
       const label = text(anchor).trim().replace(/\s+/g, " ");
+      const href = attrs(anchor).href;
+      const problem = href?.match(
+        /^https?:\/\/(?:www\.)?acmicpc\.net\/problem\/(\d+)(?:[/?#]|$)/i,
+      )?.[1];
+      if (problem) {
+        linkedProblems.add(problem);
+        const number = label.match(/^백준\s*(\d+)번/)?.[1];
+        if (number && number !== problem)
+          problems.push(`problem link number differs from "${label}": ${href}`);
+      }
       if (
         /^(여기|여기를 클릭|클릭|링크|자세히 보기|click here|here)$/i.test(
           label,
         )
       )
-        problems.push(
-          `describe the destination of "${label}": ${attrs(anchor).href}`,
-        );
+        problems.push(`describe the destination of "${label}": ${href}`);
     }
+    const mainProblem = data?.headline?.match(/^백준\s*(\d+)번/)?.[1];
+    if (mainProblem && linkedProblems.size && !linkedProblems.has(mainProblem))
+      problems.push(
+        `article title and problem links disagree on ${mainProblem}`,
+      );
     if (article && data)
       posts.set(canonical, { data, snapshot: articleSnapshot(article) });
     else problems.push("missing article or BlogPosting");

@@ -197,12 +197,17 @@ body:has(#theme-picker:popover-open) .theme-control {
   font-weight: var(--weight-medium);
   text-decoration: none;
 }
-.section-heading > a span {
-  font-size: 1.2em;
+.nav-arrow {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.13em;
+}
+.section-heading .nav-arrow {
+  font-size: 1.1em;
   transition: transform 0.18s ease;
 }
 @media (hover: hover) {
-  .section-heading > a:hover span {
+  .section-heading > a:hover .nav-arrow {
     transform: translateX(3px);
   }
 }

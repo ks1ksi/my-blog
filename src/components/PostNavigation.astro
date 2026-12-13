@@ -1,17 +1,22 @@
 ---
+import NavigationArrow from "./NavigationArrow.astro";
 const { prevPost, nextPost } = Astro.props;
 ---
 
 <nav class="post-navigation" aria-label="이전 글과 다음 글">
   {prevPost?.id && (
     <a href={`/blog/${prevPost.id}/`} class="post-navigation-previous">
-      <span class="eyebrow">← 이전 글</span>
+      <span class="eyebrow">
+        <NavigationArrow direction="left" /> 이전 글
+      </span>
       <span>{prevPost.data.title}</span>
     </a>
   )}
   {nextPost?.id && (
     <a href={`/blog/${nextPost.id}/`} class="post-navigation-next">
-      <span class="eyebrow">다음 글 →</span>
+      <span class="eyebrow">
+        다음 글 <NavigationArrow direction="right" />
+      </span>
       <span>{nextPost.data.title}</span>
     </a>
   )}

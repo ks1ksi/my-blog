@@ -4,6 +4,7 @@ import Layout from "@layouts/Layout.astro";
 import Container from "@components/Container.astro";
 import { SITE, HOME, SOCIALS } from "@consts";
 import ArrowCard from "@components/ArrowCard.astro";
+import NavigationArrow from "@components/NavigationArrow.astro";
 import RiverScene from "@components/RiverScene.astro";
 import Link from "@components/Link.astro";
 import { getRecentPosts } from "@lib/content";
@@ -35,7 +36,7 @@ const jsonLd = createWebsiteJsonLd();
         <div class="section-heading">
           <h2 id="recent-title">최근 글</h2>
           <Link href="/blog/" underline={false}>
-            모든 글 <span aria-hidden="true">→</span>
+            모든 글 <NavigationArrow direction="right" />
           </Link>
         </div>
         <ul class="post-list">

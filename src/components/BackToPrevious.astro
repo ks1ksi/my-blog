@@ -1,9 +1,10 @@
 ---
+import NavigationArrow from "./NavigationArrow.astro";
 type Props = { href: string };
 const { href } = Astro.props;
 ---
 
 <a href={href} class="control-link">
-  <span aria-hidden="true">←</span>
+  <NavigationArrow direction="left" />
   <slot />
 </a>
