@@ -43,9 +43,11 @@ comment actions, text and interactive elements in both modes.
 - Regular, medium and bold weights are 400, 500 and 680. Article text uses
   17px at the default desktop size and 16px on narrow screens, with units
   relative to the reader's font setting.
-- Korean runs wrap at word boundaries. Long URLs and inline code can break
-  within a word. Code blocks use JetBrains Mono for Latin and page fonts for
-  Korean. Tabs and whitespace are preserved. Only the source scrolls sideways.
+- Korean runs wrap at word boundaries. Deep lists limit indentation on
+  narrow screens. Long URLs and inline code can break within a word. Code
+  blocks use JetBrains Mono for Latin and page fonts for Korean. Tabs and
+  whitespace are preserved. Wide code blocks, tables and standalone formulas
+  scroll within the reading column. Formulas within prose stay inline.
 - The page container spans up to 64rem. The article container spans up to
   52rem including gutters. Keep its breakpoints in sync with the image
   `sizes` attribute in `src/lib/markdown.ts`.

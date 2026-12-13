@@ -69,12 +69,25 @@ export function rehypeArticleImages() {
 export function rehypeMathMetadata() {
   return (tree: Root, file: VFile) => {
     let hasMath = false;
-    visit(tree, "element", (node) => {
+    visit(tree, "element", (node, _index, parent) => {
       if (
         node.properties.className instanceof Array &&
         node.properties.className.includes("katex")
       ) {
         hasMath = true;
+        // An inline formula on its own line may contain an unbreakable term.
+        // Inspect text siblings too, so a paragraph with prose keeps wrapping.
+        if (
+          parent?.type === "element" &&
+          parent.tagName === "p" &&
+          parent.children.every(
+            (child) =>
+              child === node || (child.type === "text" && !child.value.trim()),
+          )
+        ) {
+          parent.properties.dataMathLine = "";
+          parent.properties.tabIndex = 0;
+        }
       }
     });
     file.data.astro ??= {};

@@ -67,7 +67,7 @@ async function checkWidth(browser, engine, width) {
               `document width ${root.scrollWidth} / ${root.clientWidth}`,
             );
           const nodes = document.querySelectorAll(
-            "main *:not(:is(pre *, .katex *, table *, .katex-display *)), .site-header, .header-inner, .site-footer",
+            "main *:not(:is(pre *, .katex *, table *, .katex-display *, [data-math-line] *)), .site-header, .header-inner, .site-footer",
           );
           for (const node of nodes) {
             const rect = node.getBoundingClientRect();

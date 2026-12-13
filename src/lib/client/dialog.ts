@@ -6,6 +6,7 @@ export function showReaderModal(dialog: HTMLDialogElement) {
     typeof dialog.close === "function"
   ) {
     dialog.showModal();
+    dialog.addEventListener("focusout", recoverBlockedFocus);
     return;
   }
   dialog.setAttribute("open", "");
@@ -14,6 +15,29 @@ export function showReaderModal(dialog: HTMLDialogElement) {
   dialog.setAttribute("data-fallback-modal", "");
   document.body.dataset.dialogFallback = dialog.id;
   document.addEventListener("focusin", containFallbackFocus);
+}
+
+// WebKit can blur a control before rejecting focus on the inert background.
+// Wait for focus to settle and respect a new selection or a switch to another app.
+function recoverBlockedFocus(this: HTMLDialogElement, event: FocusEvent) {
+  const previous = event.target;
+  if (
+    !this.open ||
+    !(previous instanceof HTMLElement) ||
+    !(event.relatedTarget instanceof HTMLElement) ||
+    this.contains(event.relatedTarget)
+  )
+    return;
+  window.requestAnimationFrame(() => {
+    if (
+      this.open &&
+      this.isConnected &&
+      this.contains(previous) &&
+      document.hasFocus() &&
+      document.activeElement === document.body
+    )
+      previous.focus({ preventScroll: true });
+  });
 }
 
 function containFallbackFocus(event: FocusEvent) {

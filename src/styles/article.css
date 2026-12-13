@@ -142,6 +142,17 @@ article[data-pagefind-body] blockquote {
   padding-left: 1em;
   border-left-width: 3px;
 }
+/* At 200% text size, four levels of em-based indents can consume a phone's
+   entire reading column. Leave enough room for both markers and content. */
+article[data-pagefind-body] ul {
+  padding-inline-start: min(1.625em, 7vw);
+}
+article[data-pagefind-body] ul ul {
+  padding-inline-start: min(1.625em, 4.5vw);
+}
+article[data-pagefind-body] ul > li {
+  padding-inline-start: min(0.375em, 1.25vw);
+}
 article[data-pagefind-body] a {
   overflow-wrap: anywhere;
   text-underline-offset: 4px;
@@ -173,9 +184,14 @@ article[data-pagefind-body] img {
    `.prose` rules, which add backticks around inline code and quotation marks
    around blockquotes. */
 article[data-pagefind-body] code:not(pre code) {
+  display: inline-block;
+  max-inline-size: 100%;
+  line-height: 1.5;
+  word-break: normal;
   white-space: normal;
   overflow-wrap: anywhere;
-  @apply rounded-md px-1.5 py-0.5 font-mono text-[0.875em];
+  padding-inline: min(0.375rem, 6px);
+  @apply rounded-md py-0.5 font-mono text-[0.875em];
   background: var(--color-surface-muted);
   color: var(--color-text-strong);
   font-weight: var(--weight-regular);
@@ -252,7 +268,7 @@ article[data-pagefind-body] pre:focus-visible {
   font-size: var(--text-sm);
 }
 article table,
-article .katex-display {
+article :is(.katex-display, [data-math-line]) {
   display: block;
   max-width: 100%;
   overflow-x: auto;
@@ -262,11 +278,13 @@ article table :is(td, th) {
   min-width: 5em;
   overflow-wrap: break-word;
 }
-article .katex-display {
+article :is(.katex-display, [data-math-line]) {
   padding-block: 0.35em;
 }
-article .katex-display > .katex {
+article :is(.katex-display, [data-math-line]) > .katex {
+  display: block;
   min-width: max-content;
+  white-space: nowrap;
   padding-inline: 0.125em;
 }
 article .katex {

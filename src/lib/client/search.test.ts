@@ -201,6 +201,29 @@ describe("search open, close and retry", () => {
     search.closeSearch();
   });
 
+  it("recovers a focus transfer rejected by the modal background", async () => {
+    const search = await import("./search");
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    const now = vi.spyOn(performance, "now").mockReturnValue(100);
+    await search.openSearch(trigger());
+    now.mockReturnValue(500);
+    const blocked = () => {
+      input().blur();
+      input().dispatchEvent(
+        new FocusEvent("focusout", { bubbles: true, relatedTarget: trigger() }),
+      );
+    };
+    blocked();
+    frames.splice(0).forEach((frame) => frame(0));
+    expect(document.activeElement).toBe(input());
+    blocked();
+    const close = dialog().querySelector("button")!;
+    close.focus();
+    frames.splice(0).forEach((frame) => frame(0));
+    expect(document.activeElement).toBe(close);
+    search.closeSearch();
+  });
+
   it("restores the explicit opener after a native dialog close", async () => {
     const search = await import("./search");
     await search.openSearch(trigger());

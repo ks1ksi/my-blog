@@ -21,6 +21,15 @@ describe("math stylesheet metadata", () => {
       expect(result.metadata.frontmatter.hasMath).toBe(true);
     }
   });
+  it("gives a standalone formula its own scroll area without swallowing adjacent prose", async () => {
+    const single = await processor.render("$a = b + c$");
+    expect(single.code).toContain("data-math-line");
+    expect(single.code).toContain('tabindex="0"');
+    for (const source of ["$n$개", "길이는 $n$", "$x$와 $y$"]) {
+      const result = await processor.render(source);
+      expect(result.code).not.toContain("data-math-line");
+    }
+  });
   it("does not load math styles for code or ordinary prose", async () => {
     for (const source of [
       "An ordinary paragraph.",

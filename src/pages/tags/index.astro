@@ -26,9 +26,10 @@ const jsonLd = createBreadcrumbJsonLd([
     <ul class="tag-index">
       {tags.map(({ tag, count }) => (
         <li>
-          <a href={`/tags/${tag}/`} aria-label={`#${tag}, 글 ${count}개`}>
+          <a href={`/tags/${tag}/`}>
             <TagName tag={tag} />
             <span class="tag-count">{count}</span>
+            <span class="sr-only">개의 글</span>
           </a>
         </li>
       ))}

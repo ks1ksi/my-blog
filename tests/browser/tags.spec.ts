@@ -40,6 +40,9 @@ test("only the literal hash is accented and the tag count matches its results", 
 
   const target = links.filter({ hasText: "#divide-and-conquer" });
   const count = Number(await target.locator(".tag-count").textContent());
+  await expect(target).toHaveAccessibleName(
+    `#divide-and-conquer ${count} 개의 글`,
+  );
   await target.click();
   await expect(page.locator(".page-heading h1")).toHaveText(
     "#divide-and-conquer",

@@ -7,6 +7,8 @@ const PHOTO = "/blog/2024---2025-회고/";
 const ARTICLE = "/blog/ostep-33-event-based-concurrency/";
 const LONG_LINK = "/blog/백준-11689번-gcdn-k--1/";
 const INLINE_CODE = "/blog/백준-13504번-xor-합/";
+const FORMULA = "/blog/백준-13489번-vještica/";
+const NESTED_LIST = "/blog/2024-lg-cns-채용연계형-인턴-지원-및-합격-후기/";
 const DARK_BACKGROUND = "rgb(17, 23, 33)";
 
 test("a full-resolution image opens by keyboard, zooms and returns focus without moving the page", async ({
@@ -160,11 +162,47 @@ test("the home illustration and footer links stay intact with large text", async
   }
 });
 
+test("deep lists remain readable and long formulas scroll within the reading column", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await openWithLargeText(page, NESTED_LIST);
+  const item = page.locator("article ul ul ul ul li").first();
+  await expect(item).toBeVisible();
+  expect((await item.boundingBox())!.width).toBeGreaterThan(128);
+  expect(
+    await item.evaluate((li) => li.scrollWidth - li.clientWidth),
+  ).toBeLessThanOrEqual(1);
+
+  await page.goto(FORMULA);
+  await expect(page.locator("html")).toHaveCSS("font-size", "32px");
+  const formula = page.locator("article [data-math-line]");
+  await expect(formula).toHaveCSS("overflow-x", "auto");
+  await expect(formula).toHaveAttribute("tabindex", "0");
+  await formula.focus();
+  const metrics = await formula.evaluate((line) => {
+    line.scrollLeft = line.scrollWidth;
+    return {
+      scrolled: line.scrollLeft,
+      pageOverflow: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+  expect(metrics.scrolled).toBeGreaterThan(0);
+  expect(metrics.pageOverflow).toBeLessThanOrEqual(1);
+});
+
 test("narrow screens reflow long URLs, inline code, menus and articles with larger text", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  for (const route of ["/", "/tags/", LONG_LINK, INLINE_CODE, ARTICLE]) {
+  for (const route of [
+    "/",
+    "/tags/",
+    LONG_LINK,
+    INLINE_CODE,
+    "/blog/ostep-27-thread-api/",
+    ARTICLE,
+  ]) {
     await page.goto(route);
     for (const size of ["100%", "150%", "200%", "100%"]) {
       const overflow = await page.evaluate(async (size) => {
