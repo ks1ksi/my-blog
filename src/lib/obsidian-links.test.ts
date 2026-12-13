@@ -555,6 +555,8 @@ describe("remarkObsidianLink", () => {
 });
 
 describe("actual content Obsidian links", () => {
+  // This integration test parses the entire archive, including draft targets.
+  // Shared build runners can exceed the five-second unit test default.
   it("has no missing or ambiguous targets in published Markdown", async () => {
     const contentDir = join(process.cwd(), "src/content/blog");
     const imageDir = join(process.cwd(), "src/content/images");
@@ -593,6 +595,8 @@ describe("actual content Obsidian links", () => {
           {
             contentDir,
             imageDir,
+            // Reuse the parsed frontmatter instead of reading every file twice.
+            posts,
             onDiagnostic: (diagnostic: ObsidianLinkDiagnostic) =>
               diagnostics.push(diagnostic),
           },
@@ -631,5 +635,5 @@ describe("actual content Obsidian links", () => {
     expect(brokenImages).toEqual([]);
     expect(blogLinkCount).toBeGreaterThan(0);
     expect(imageCount).toBeGreaterThan(0);
-  });
+  }, 30_000);
 });
