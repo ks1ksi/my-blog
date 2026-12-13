@@ -11,23 +11,23 @@
 
 /* Roles stay the same across themes; component styles use these tokens. */
 :root {
-  --color-bg: #fdfdfb;
-  --color-header-bg: #fdfdfb;
+  --color-bg: #ffffff;
+  --color-header-bg: #ffffff;
   --color-surface: #ffffff;
-  --color-brand: #11745f;
-  --color-surface-muted: #f1f5f3;
-  --color-text: #354245;
-  --color-text-strong: #152527;
-  --color-muted: #5d6d6d;
-  --color-border: #dce5e2;
-  --color-border-strong: #788784;
-  --color-accent: #096c5c;
-  --color-accent-subtle: #edf7f3;
-  --color-accent-active: #e2f1eb;
-  --color-visited: #53666a;
-  --color-link-decoration: #94b7ad;
-  --color-focus: #096c5c;
-  --color-overlay: rgb(9 9 11 / 0.55);
+  --color-brand: #3182f6;
+  --color-surface-muted: #f2f4f6;
+  --color-text: #333d4b;
+  --color-text-strong: #191f28;
+  --color-muted: #5e6b7a;
+  --color-border: #e5e8eb;
+  --color-border-strong: #778596;
+  --color-accent: #1b64da;
+  --color-accent-subtle: #e8f3ff;
+  --color-accent-active: #deedff;
+  --color-visited: #51627e;
+  --color-link-decoration: #9dbcf1;
+  --color-focus: #1b64da;
+  --color-overlay: rgb(8 16 30 / 0.55);
   /* Shape: small controls, panels, dialogs. */
   --radius-sm: 6px;
   --radius: 12px;
@@ -57,7 +57,7 @@
   --space-12: 3rem;
   --space-16: 4rem;
   --astro-code-foreground: #24292f;
-  --astro-code-background: #f4f7f6;
+  --astro-code-background: #f6f8fa;
   --astro-code-token-comment: #57606a;
   --astro-code-token-keyword: #cf222e;
   --astro-code-token-string: #0a3069;
@@ -69,26 +69,26 @@
   --astro-code-token-link: #0a3069;
 }
 .dark {
-  --color-bg: #10191c;
-  --color-brand: #7ddabd;
-  --color-header-bg: #10191c;
-  --color-surface: #172529;
-  --color-surface-muted: #19272b;
-  --color-text: #d4e1e0;
-  --color-text-strong: #f1f8f6;
-  --color-muted: #a3b7b5;
-  --color-border: #2a393c;
-  --color-border-strong: #758985;
-  --color-accent: #7ddabd;
-  --color-accent-subtle: #182f30;
-  --color-accent-active: #203a39;
-  --color-visited: #a3b7b5;
-  --color-link-decoration: #527670;
-  --color-focus: #7ddabd;
+  --color-bg: #111721;
+  --color-brand: #90c2ff;
+  --color-header-bg: #111721;
+  --color-surface: #1b2330;
+  --color-surface-muted: #1c2533;
+  --color-text: #d8e0ea;
+  --color-text-strong: #f9fafb;
+  --color-muted: #b0b8c1;
+  --color-border: #2b3545;
+  --color-border-strong: #74859e;
+  --color-accent: #90c2ff;
+  --color-accent-subtle: #192d48;
+  --color-accent-active: #1e385b;
+  --color-visited: #b0b8c1;
+  --color-link-decoration: #526f96;
+  --color-focus: #90c2ff;
   --color-overlay: rgb(0 0 0 / 0.7);
   --astro-code-foreground: #e6edf3;
-  --astro-code-background: #19272b;
-  --astro-code-token-comment: #9caeb5;
+  --astro-code-background: #1c2533;
+  --astro-code-token-comment: #9eacbe;
   --astro-code-token-keyword: #ff7b72;
   --astro-code-token-string: #a5d6ff;
   --astro-code-token-function: #d2a8ff;

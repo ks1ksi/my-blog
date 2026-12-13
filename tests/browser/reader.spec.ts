@@ -1,10 +1,12 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { SITE_COLORS } from "../../src/lib/brand";
 
 const PHOTO = "/blog/2024---2025-회고/";
 const ARTICLE = "/blog/ostep-33-event-based-concurrency/";
 const LONG_LINK = "/blog/백준-11689번-gcdn-k--1/";
 const INLINE_CODE = "/blog/백준-13504번-xor-합/";
+const DARK_BACKGROUND = "rgb(17, 23, 33)";
 
 test("a full-resolution image opens by keyboard, zooms and returns focus without moving the page", async ({
   page,
@@ -20,6 +22,11 @@ test("a full-resolution image opens by keyboard, zooms and returns focus without
   await page.keyboard.press("Enter");
   const dialog = page.locator("#image-viewer");
   await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveCSS("background-color", DARK_BACKGROUND);
+  await expect(dialog.locator("[data-close]")).toHaveCSS(
+    "color",
+    "rgb(249, 250, 251)",
+  );
   await expect(dialog.locator("[data-close]")).toBeFocused();
   await expect(dialog.locator("a")).toHaveAttribute("href", original);
   await expect(dialog.locator("img")).toHaveAttribute("src", original);
@@ -145,7 +152,7 @@ test("theme selection works in WebViews without popover support", async ({
   await expect(picker).toBeHidden();
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
     "content",
-    "#10191c",
+    SITE_COLORS.dark.bg,
   );
   await toggle.click();
   await page.locator("h1").click();
@@ -158,16 +165,20 @@ test("theme and browser tint stay in sync across tabs, navigation and system cha
 }) => {
   const peer = await context.newPage();
   await Promise.all([peer.goto("/blog/"), page.goto("/")]);
-  for (const [from, to, mode, color] of [
-    [peer, page, "dark", "#10191c"],
-    [page, peer, "light", "#fdfdfb"],
+  for (const [from, to, mode, background] of [
+    [peer, page, "dark", DARK_BACKGROUND],
+    [page, peer, "light", "rgb(255, 255, 255)"],
   ] as const) {
     await from.locator("#theme-toggle").click();
     await from.locator(`[data-theme-value="${mode}"]`).click();
     for (const tab of [from, to]) {
       await expect(tab.locator('meta[name="theme-color"]')).toHaveAttribute(
         "content",
-        color,
+        SITE_COLORS[mode].bg,
+      );
+      await expect(tab.locator(".site-header")).toHaveCSS(
+        "background-color",
+        background,
       );
       await expect(tab.locator(`[data-theme-value="${mode}"]`)).toHaveAttribute(
         "aria-pressed",
@@ -181,13 +192,13 @@ test("theme and browser tint stay in sync across tabs, navigation and system cha
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
     "content",
-    "#10191c",
+    SITE_COLORS.dark.bg,
   );
   await page.locator(".primary-nav a").first().click();
   await expect(page).toHaveURL(/\/blog\/$/);
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
     "content",
-    "#10191c",
+    SITE_COLORS.dark.bg,
   );
 });
 

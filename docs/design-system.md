@@ -11,20 +11,28 @@ of Seoul and the river shares its geometry with the social previews. The sky,
 lights and water change with the color scheme. The SVG needs no network
 request or client script.
 
+The [Toss Design System palette](https://tossmini-docs.toss.im/tds-mobile/foundation/colors/)
+informs the cool grays and blue accents. Reserve Blue 500 for the light
+mark and the dot after the name. Small links use Blue 700 for a 5.41:1
+contrast ratio on white. At night, Blue 200 stands out against deep ink.
+The warm sun, train lights and moon balance the cool river and skyline.
+
 | Role | Light | Dark |
 | --- | --- | --- |
-| Page and sticky header | `#fdfdfb` | `#10191c` |
-| Raised panel | `#ffffff` | `#172529` |
-| Text | `#354245` | `#d4e1e0` |
-| Heading | `#152527` | `#f1f8f6` |
-| Secondary text | `#5d6d6d` | `#a3b7b5` |
-| Links and focus | `#096c5c` | `#7ddabd` |
+| Page and sticky header | `#ffffff` | `#111721` |
+| Raised panel | `#ffffff` | `#1b2330` |
+| Mark and dot | `#3182f6` | `#90c2ff` |
+| Text | `#333d4b` | `#d8e0ea` |
+| Heading | `#191f28` | `#f9fafb` |
+| Secondary text | `#5e6b7a` | `#b0b8c1` |
+| Links and focus | `#1b64da` | `#90c2ff` |
 
 The mark is defined in `src/lib/brand.ts`. The header, tab icons, Apple touch
 icon and Open Graph cards share the path. The cards use a 1200 by 630
 border-box canvas. Preserve its edge clearance when adjusting the title,
 date, tags or illustration. The Giscus styles under `public/giscus/` mirror
-the site palette.
+the site palette. The theme tests check the shared colors, code highlighting,
+comment actions, text and interactive elements in both modes.
 
 ## Typography and layout
 

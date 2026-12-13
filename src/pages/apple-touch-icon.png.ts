@@ -3,9 +3,6 @@ import { markSvg } from "@lib/brand";
 import { pngResponse, renderSvgPng } from "@lib/og";
 
 // iOS rounds the corners itself, so the square fills the whole icon.
-const svg = markSvg({ background: "#11745f", foreground: "#fdfdfb" }).replace(
-  'rx="22"',
-  'rx="0"',
-);
+const svg = markSvg("light", 0);
 
 export const GET: APIRoute = () => pngResponse(renderSvgPng(svg, 180));

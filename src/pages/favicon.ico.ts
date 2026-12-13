@@ -27,7 +27,7 @@ function icoFromPngs(images: { size: number; png: Uint8Array }[]) {
 }
 
 export const GET: APIRoute = () => {
-  const svg = markSvg({ background: "#11745f", foreground: "#fdfdfb" });
+  const svg = markSvg("light");
   const ico = icoFromPngs(
     SIZES.map((size) => ({ size, png: renderSvgPng(svg, size) })),
   );

@@ -2,6 +2,7 @@
 import "../styles/global.css";
 import { ClientRouter } from "astro:transitions";
 import { SITE } from "@consts";
+import { SITE_COLORS } from "@lib/brand";
 import devFontStyles from "../styles/search-fonts.css?url";
 import katexStyles from "katex/dist/katex-swap.min.css?url";
 
@@ -45,9 +46,9 @@ const toIsoString = (date: string | Date) =>
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <meta
   name="theme-color"
-  content="#fdfdfb"
-  data-light="#fdfdfb"
-  data-dark="#10191c"
+  content={SITE_COLORS.light.bg}
+  data-light={SITE_COLORS.light.bg}
+  data-dark={SITE_COLORS.dark.bg}
 />
 <meta name="format-detection" content="telephone=no" />
 <noscript>

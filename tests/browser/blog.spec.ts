@@ -580,11 +580,11 @@ test("dark article, theme picker, and populated search pass automated accessibil
   for (const text of await page
     .locator("article li > p, .post-navigation a > span:not(.eyebrow)")
     .all()) {
-    await expect(text).toHaveCSS("color", "rgb(212, 225, 224)");
+    await expect(text).toHaveCSS("color", "rgb(216, 224, 234)");
   }
   await expect(page.locator(".footer-inner > p")).toHaveCSS(
     "color",
-    "rgb(163, 183, 181)",
+    "rgb(176, 184, 193)",
   );
   await audit(page, testInfo, "dark-article");
   await page.locator("#theme-toggle").click();

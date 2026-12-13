@@ -3,15 +3,14 @@ import { join } from "node:path";
 import { Resvg } from "@resvg/resvg-js";
 import satori from "satori";
 import { nightRiverSvg } from "./river-scene";
-import { BRAND_HANDLE, markSvg } from "@lib/brand";
+import { BRAND_HANDLE, markSvg, SITE_COLORS } from "@lib/brand";
 
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
-export const OG_BACKGROUND = "#10191c";
-export const OG_FOREGROUND = "#f1f8f6";
-
-export const OG_ACCENT = "#7ddabd";
-export const OG_MUTED = "#b0c8c4";
+export const OG_BACKGROUND = SITE_COLORS.dark.bg;
+export const OG_FOREGROUND = SITE_COLORS.dark.heading;
+export const OG_ACCENT = SITE_COLORS.dark.brand;
+export const OG_MUTED = SITE_COLORS.dark.muted;
 
 const FONT_DIR = join(
   process.cwd(),
@@ -61,9 +60,7 @@ export function brandLockup(markSize: number, fontSize: number) {
       },
     },
     h("img", {
-      src: svgDataUri(
-        markSvg({ background: OG_ACCENT, foreground: OG_BACKGROUND }),
-      ),
+      src: svgDataUri(markSvg("dark")),
       width: markSize,
       height: markSize,
     }),
