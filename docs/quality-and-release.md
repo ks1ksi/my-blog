@@ -46,7 +46,9 @@ mobile device emulation. The suite exercises the following behavior.
   replacement stylesheets, load failure/retry, and interrupted loading
 - Theme persistence, system appearance, and local/session storage denial
 - Article heading links, native hash history, and back-to-top
-- Tag colors, post counts, full-height links and navigation labels at larger text sizes
+- Tag colors, post counts, full-height links and navigation labels at larger text sizes.
+  A pixel comparison changes the accent in the same browser and checks that
+  the hash changes while the letters keep their color in both themes.
 - Clipboard and deferred comment loading, including failure and retry
 - 320px reflow, up to 200% text size, and dialog bounds. With reduced motion
   enabled, capture each frame during text enlargement and restoration to catch

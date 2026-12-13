@@ -1,4 +1,68 @@
 import { expect, test } from "@playwright/test";
+import sharp from "sharp";
+
+test("changing the accent repaints the hash without tinting the tag text", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 412, height: 844 });
+  await page.goto("/tags/");
+  const tag = page.locator(".tag-index a > span:first-child").first();
+  await tag.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+
+  // Measure the first character independently of the markup used to style it.
+  const start = await tag.evaluate((el) => {
+    const text = document
+      .createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      .nextNode()!;
+    const hash = document.createRange();
+    hash.setStart(text, 0);
+    hash.setEnd(text, 1);
+    // Exclude the fractional pixel at the glyph boundary.
+    return (
+      Math.ceil(hash.getBoundingClientRect().right) -
+      Math.floor(el.getBoundingClientRect().left) +
+      1
+    );
+  });
+
+  // Compare paints of the same glyphs. LCD antialiasing can produce blue
+  // pixels along black letters even when the CSS color is correct.
+  const sample = async () => {
+    const pixels = sharp(
+      await tag.screenshot({ scale: "css", animations: "disabled" }),
+    ).removeAlpha();
+    const { width, height } = await pixels.metadata();
+    const read = (left: number, size: number) =>
+      pixels
+        .clone()
+        .extract({ left, top: 0, width: size, height })
+        .raw()
+        .toBuffer();
+    return {
+      hash: await read(0, start),
+      letters: await read(start, width - start),
+    };
+  };
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect(page.locator("html.dark")).toHaveCount(
+      colorScheme === "dark" ? 1 : 0,
+    );
+    const original = await sample();
+    await tag.evaluate((el) =>
+      el.style.setProperty("--color-accent", "var(--color-text-strong)"),
+    );
+    const plain = await sample();
+    await tag.evaluate((el) => el.style.removeProperty("--color-accent"));
+    expect(original.hash.equals(plain.hash), "hash should change").toBe(false);
+    expect(
+      original.letters.equals(plain.letters),
+      "tag letters must keep their color",
+    ).toBe(true);
+  }
+});
 
 test("only the literal hash is accented and the tag count matches its results", async ({
   page,
