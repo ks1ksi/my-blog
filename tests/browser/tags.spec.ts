@@ -1,6 +1,64 @@
 import { expect, test } from "@playwright/test";
 import sharp from "sharp";
 
+test("tag emphasis follows mouse and keyboard input without sticking after a tap", async ({
+  page,
+  hasTouch,
+}) => {
+  await page.goto("/tags/");
+  const link = page.locator(".tag-index a").first();
+  const name = link.locator(".tag-name");
+  const normal = await name.evaluate((el) => getComputedStyle(el).color);
+  const accent = await link
+    .locator(".tag-prefix")
+    .evaluate((el) => getComputedStyle(el).color);
+  if (hasTouch) {
+    const title = await name.innerText();
+    await link.tap();
+    await expect(page.locator(".tag-heading h1")).toHaveText(title);
+    await page.goBack();
+  } else {
+    await link.hover();
+    await expect(name).toHaveCSS("color", accent);
+    await page.mouse.move(0, 0);
+  }
+  await expect(name).toHaveCSS("color", normal);
+  await expect(name).toHaveCSS("text-decoration-line", "none");
+
+  // An external keyboard may be used even on touch-only screens.
+  await page.keyboard.press("Tab");
+  await link.focus();
+  await expect(link).toBeFocused();
+  await expect(name).toHaveCSS("color", accent);
+  await expect(name).toHaveCSS("text-decoration-line", "underline");
+});
+
+test("archive years only retain pointer emphasis on hover-capable screens", async ({
+  page,
+  hasTouch,
+}) => {
+  await page.goto("/blog/");
+  const summary = page.locator("[data-year-details] > summary").first();
+  const normal = await summary.evaluate((el) => getComputedStyle(el).color);
+  if (hasTouch) {
+    const expanded = await summary.evaluate((el) =>
+      el.parentElement!.hasAttribute("open"),
+    );
+    await summary.tap();
+    await expect
+      .poll(() =>
+        summary.evaluate((el) => el.parentElement!.hasAttribute("open")),
+      )
+      .toBe(!expanded);
+    await expect(summary).toHaveCSS("color", normal);
+  } else {
+    await summary.hover();
+    await expect(summary).not.toHaveCSS("color", normal);
+    await page.mouse.move(0, 0);
+    await expect(summary).toHaveCSS("color", normal);
+  }
+});
+
 test("changing the accent repaints the hash without tinting the tag text", async ({
   page,
 }) => {

@@ -14,3 +14,16 @@
 
 @plugin "@tailwindcss/typography";
 @custom-variant dark (&:is(.dark *));
+
+/* Touch browsers can retain :hover after a tap, including on history
+   navigation. Keyboard focus must remain visible with every input method. */
+@custom-variant hover-or-focus {
+  &:focus-visible {
+    @slot;
+  }
+  @media (hover: hover) {
+    &:hover {
+      @slot;
+    }
+  }
+}

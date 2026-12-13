@@ -64,6 +64,10 @@ comment actions, text and interactive elements in both modes.
 
 ## Interaction
 
+- Restrict mouse hover styles to `@media (hover: hover)`. Touch browsers
+  can retain `:hover` after a tap and after Back navigation. Use the
+  `hover-or-focus` variant for styles shared with keyboard focus, which
+  also works on touch screens with an external keyboard.
 - The first Tab reaches the skip link. Current navigation has an underline.
   Focus is visible on links, disclosure controls, buttons and code blocks.
 - The theme picker offers 라이트 모드, 다크 모드 and 시스템 설정. It follows the

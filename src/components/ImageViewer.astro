@@ -128,8 +128,10 @@
       height: 1.1em;
     }
   }
-  .viewer-actions :is(a, button):hover {
-    background: var(--color-accent-active);
+  @media (hover: hover) {
+    .viewer-actions :is(a, button):hover {
+      background: var(--color-accent-active);
+    }
   }
   .viewer-frame {
     display: flex;

@@ -162,10 +162,12 @@ article[data-pagefind-body]
   a:visited:where(:not([href^="#"], [data-pagefind-ignore] a)) {
   color: var(--color-visited);
 }
-article[data-pagefind-body] a:hover {
-  color: var(--color-accent);
-  text-decoration-thickness: 2px;
-  text-decoration-color: currentColor;
+@media (hover: hover) {
+  article[data-pagefind-body] a:hover {
+    color: var(--color-accent);
+    text-decoration-thickness: 2px;
+    text-decoration-color: currentColor;
+  }
 }
 /* Photos and screenshots share the rounded corners of code blocks; the inset
    hairline keeps white screenshots from bleeding into the page. */
@@ -341,9 +343,11 @@ article[data-pagefind-body] .copy-code-wrapper pre {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='12' height='12' rx='2'/%3E%3Cpath d='M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1'/%3E%3C/svg%3E")
     center / contain no-repeat;
 }
-.copy-code:hover {
-  color: var(--color-text-strong);
-  background: var(--color-border);
+@media (hover: hover) {
+  .copy-code:hover {
+    color: var(--color-text-strong);
+    background: var(--color-border);
+  }
 }
 .copy-code:active {
   background: var(--color-border);
@@ -367,8 +371,10 @@ article[data-pagefind-body] .copy-code-wrapper pre {
   text-decoration: none;
   font-size: var(--text-md);
 }
-.post-navigation a:hover {
-  background: var(--color-accent-subtle);
+@media (hover: hover) {
+  .post-navigation a:hover {
+    background: var(--color-accent-subtle);
+  }
 }
 .site-footer {
   padding-block: var(--space-8);
@@ -394,10 +400,9 @@ article[data-pagefind-body] .copy-code-wrapper pre {
   min-height: 44px;
   min-width: 24px;
   color: var(--color-muted);
-}
-.footer-links a:hover,
-.footer-links a:focus-visible {
-  color: var(--color-text-strong);
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  @variant hover-or-focus {
+    color: var(--color-text-strong);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
 }
