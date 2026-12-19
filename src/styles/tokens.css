@@ -14,19 +14,19 @@
   --color-bg: #ffffff;
   --color-header-bg: #ffffff;
   --color-surface: #ffffff;
-  --color-brand: #3182f6;
+  --color-brand: #294d76;
   --color-surface-muted: #f2f4f6;
   --color-text: #333d4b;
   --color-text-strong: #191f28;
   --color-muted: #5e6b7a;
   --color-border: #e5e8eb;
   --color-border-strong: #778596;
-  --color-accent: #1b64da;
-  --color-accent-subtle: #e8f3ff;
-  --color-accent-active: #deedff;
-  --color-visited: #51627e;
-  --color-link-decoration: #9dbcf1;
-  --color-focus: #1b64da;
+  --color-accent: #216561;
+  --color-accent-subtle: #e8f4f1;
+  --color-accent-active: #e0efeb;
+  --color-visited: #615c70;
+  --color-link-decoration: #6c8c89;
+  --color-focus: #216561;
   --color-overlay: rgb(8 16 30 / 0.55);
   /* Shape: small controls, panels, dialogs. */
   --radius-sm: 6px;
@@ -70,7 +70,7 @@
 }
 .dark {
   --color-bg: #111721;
-  --color-brand: #90c2ff;
+  --color-brand: #99bce2;
   --color-header-bg: #111721;
   --color-surface: #1b2330;
   --color-surface-muted: #1c2533;
@@ -79,12 +79,12 @@
   --color-muted: #b0b8c1;
   --color-border: #2b3545;
   --color-border-strong: #74859e;
-  --color-accent: #90c2ff;
-  --color-accent-subtle: #192d48;
-  --color-accent-active: #1e385b;
-  --color-visited: #b0b8c1;
-  --color-link-decoration: #526f96;
-  --color-focus: #90c2ff;
+  --color-accent: #8ed5c7;
+  --color-accent-subtle: #193333;
+  --color-accent-active: #1e3c3c;
+  --color-visited: #c0b6ce;
+  --color-link-decoration: #669b94;
+  --color-focus: #8ed5c7;
   --color-overlay: rgb(0 0 0 / 0.7);
   --astro-code-foreground: #e6edf3;
   --astro-code-background: #1c2533;

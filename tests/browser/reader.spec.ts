@@ -82,6 +82,9 @@ test("a rounded responsive image keeps its reserved height at 200% text", async 
       false,
     );
     resolve();
+    // Scrolling can return before a lazy image has selected its srcset
+    // candidate. Calling decode() during that change can reject the old request.
+    await expect(image).toHaveJSProperty("complete", true);
     await image.evaluate((img: HTMLImageElement) => img.decode());
     expect(await height()).toBeCloseTo(before, 2);
   } finally {

@@ -48,6 +48,7 @@ const postCount = postsByYear.reduce(
             <summary>
               <h2>{year}</h2>
               <span class="year-count">{posts.length}개</span>
+              <span class="year-mark" aria-hidden="true"></span>
             </summary>
             <ul class="post-list">
               {posts.map((post) => (

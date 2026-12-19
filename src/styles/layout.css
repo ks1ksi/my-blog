@@ -204,11 +204,20 @@ body:has(#theme-picker:popover-open) .theme-control {
 }
 .section-heading .nav-arrow {
   font-size: 1.1em;
-  transition: transform 0.18s ease;
 }
-@media (hover: hover) {
-  .section-heading > a:hover .nav-arrow {
+/* A touch screen paired with a mouse can still leave hover stuck after Back. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .nav-arrow {
+    transition: transform 150ms ease-out;
+  }
+  a:hover .nav-arrow[data-direction="right"] {
     transform: translateX(3px);
+  }
+  a:hover .nav-arrow[data-direction="left"] {
+    transform: translateX(-3px);
+  }
+  a:hover .nav-arrow[data-direction="up"] {
+    transform: translateY(-3px);
   }
 }
 .post-list {
@@ -323,6 +332,16 @@ body:has(#theme-picker:popover-open) .theme-control {
     margin-bottom: 0.28rem;
   }
 }
+@media (any-pointer: coarse) {
+  .post-tag {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .post-card-meta {
+    gap: var(--space-1) var(--space-2);
+  }
+}
 .control-link {
   display: inline-flex;
   align-items: center;
@@ -337,7 +356,10 @@ body:has(#theme-picker:popover-open) .theme-control {
     text-underline-offset: 4px;
   }
 }
-.control-link:active {
+.control-link:active,
+.section-heading > a:active,
+.post-tag:active,
+.theme-control:active {
   background: var(--color-accent-subtle);
 }
 .site-footer {

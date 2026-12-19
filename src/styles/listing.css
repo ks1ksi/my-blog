@@ -37,6 +37,8 @@
 .archive-years {
   display: grid;
   gap: var(--space-6);
+  /* Restoring expanded years and scrollY already accounts for the list height. */
+  overflow-anchor: none;
 }
 .year-section > summary {
   display: flex;
@@ -58,15 +60,37 @@
 .year-section > summary::-webkit-details-marker {
   display: none;
 }
-.year-section > summary::before {
-  content: "+";
-  color: var(--color-accent);
+.year-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
   width: 1rem;
-  order: 1;
-  text-align: center;
+  height: 1rem;
+  color: var(--color-accent);
 }
-.year-section[open] > summary::before {
-  content: "−";
+.year-mark::before,
+.year-mark::after {
+  content: "";
+  grid-area: 1 / 1;
+}
+.year-mark::before {
+  width: 0.8rem;
+  border-top: 2px solid;
+}
+.year-mark::after {
+  height: 0.8rem;
+  border-left: 2px solid;
+}
+.year-section[open] .year-mark::after {
+  transform: scaleY(0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .year-mark::after {
+    transition: transform 150ms ease-out;
+  }
+}
+.year-section > summary:active {
+  background: var(--color-accent-subtle);
 }
 .year-section:target > summary {
   outline: 2px solid var(--color-accent);

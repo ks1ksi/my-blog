@@ -59,6 +59,9 @@ for (const mode of ["light", "dark"] as const) {
         "fg-default": colors.text,
         "fg-muted": colors.muted,
         "accent-fg": colors.accent,
+        "accent-emphasis": colors.accent,
+        "accent-subtle": colors["accent-subtle"],
+        "btn-selected-bg": colors["accent-active"],
         "btn-primary-bg": colors.accent,
         "btn-primary-text": colors.bg,
       });

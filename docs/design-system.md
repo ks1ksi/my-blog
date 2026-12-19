@@ -11,23 +11,24 @@ of Seoul and the river shares its geometry with the social previews. The sky,
 lights and water change with the color scheme. The SVG needs no network
 request or client script.
 
-The [Toss Design System palette](https://tossmini-docs.toss.im/tds-mobile/foundation/colors/)
-informs the cool grays and blue accents. Reserve Blue 500 for the light
-mark and the dot after the name. Small links use Blue 700 for a 5.41:1
-contrast ratio on white. At night, Blue 200 stands out against deep ink.
-The warm sun, train lights and moon balance the cool river and skyline.
+The navy mark and the dot after the name echo the bridge. Teal links
+pick up the riverbank greens and stand apart from the gray dates. Their
+contrast ratio is 6.78:1 on white and 10.69:1 on the dark page. Article
+links retain their underline, including when visited.
 
 | Role | Light | Dark |
 | --- | --- | --- |
 | Page and sticky header | `#ffffff` | `#111721` |
 | Raised panel | `#ffffff` | `#1b2330` |
-| Mark and dot | `#3182f6` | `#90c2ff` |
+| Mark and dot | `#294d76` | `#99bce2` |
 | Text | `#333d4b` | `#d8e0ea` |
 | Heading | `#191f28` | `#f9fafb` |
 | Secondary text | `#5e6b7a` | `#b0b8c1` |
-| Links and focus | `#1b64da` | `#90c2ff` |
+| Links and focus | `#216561` | `#8ed5c7` |
+| Visited links | `#615c70` | `#c0b6ce` |
+| Link underlines | `#6c8c89` | `#669b94` |
 
-The first letter of `ks1ksi` is the blue mark. The header and Open Graph cards
+The first letter of `ks1ksi` is the brand mark. The header and Open Graph cards
 use the same vector lettering from `src/lib/brand.ts`. Both k stems share a
 baseline and top edge, even when fonts are blocked. Below 20rem of available
 header width the first letter stands alone and the home link keeps its
@@ -35,7 +36,7 @@ accessible name.
 
 The SVG tab icon follows the browser theme. Its ICO fallback includes 16, 32
 and 48px images with transparent corners. Home screen icons reverse the same
-mark onto blue. The maskable variant leaves extra room for a circular crop.
+mark onto navy. The maskable variant leaves extra room for a circular crop.
 The icon and share image URLs include a revision derived from the artwork.
 The original paths still work for clients that request them directly.
 
@@ -86,7 +87,14 @@ comment actions, text and interactive elements in both modes.
   explicit disclosure with Escape and outside-click dismissal.
 - Archive years and article outlines use native details/summary controls.
   Empty storage leaves the latest two years expanded. The outline is based on
-  heading depth and handles skipped levels.
+  heading depth and handles skipped levels. Only the vertical stroke of the
+  year marker animates. The list opens and closes immediately.
+- The homepage train shifts one pixel per step when the theme changes.
+  Social cards keep the centered train. With reduced motion the homepage
+  also keeps it centered.
+- Only fine pointers with hover and no coarse input move navigation arrows.
+  Link hit areas stay fixed. Post tags have a minimum 44px target in both
+  dimensions when any coarse pointer is available.
 - The search field exists before the index loads. Composition events protect
   Korean typing. Only the latest query may update results. The result list
   scrolls independently when a phone keyboard changes the visual viewport.

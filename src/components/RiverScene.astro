@@ -1,5 +1,5 @@
 ---
-import { riverLayers, layerColor } from "@lib/river-scene";
+import { riverGroups, layerColor } from "@lib/river-scene";
 ---
 
 <svg
@@ -11,8 +11,12 @@ import { riverLayers, layerColor } from "@lib/river-scene";
   height="196"
   shape-rendering="crispEdges"
 >
-  {riverLayers.map(({ d, color, mode }) => (
-    <path d={d} fill={layerColor(color)} class={mode} />
+  {riverGroups.map(({ name, layers }) => (
+    <g class={name}>
+      {layers.map(({ d, color, mode }) => (
+        <path d={d} fill={layerColor(color)} class={mode} />
+      ))}
+    </g>
   ))}
 </svg>
 
@@ -50,5 +54,15 @@ import { riverLayers, layerColor } from "@lib/river-scene";
   }
   :global(.dark) .night {
     display: inline;
+  }
+  /* One SVG pixel per step. The initial theme is set before the scene paints. */
+  @media (prefers-reduced-motion: no-preference) {
+    .train {
+      transform: translateX(-16px);
+      transition: transform 1.6s steps(32);
+    }
+    :global(.dark) .train {
+      transform: translateX(16px);
+    }
   }
 </style>

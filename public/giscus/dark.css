@@ -13,10 +13,10 @@ main {
   --color-fg-default: #d8e0ea;
   --color-fg-muted: #b0b8c1;
   --color-fg-subtle: #9eacbe;
-  --color-accent-fg: #90c2ff;
-  --color-accent-emphasis: #90c2ff;
-  --color-accent-muted: #90c2ff66;
-  --color-accent-subtle: #90c2ff1a;
+  --color-accent-fg: #8ed5c7;
+  --color-accent-emphasis: #8ed5c7;
+  --color-accent-muted: #8ed5c766;
+  --color-accent-subtle: #193333;
   --color-btn-text: #d8e0ea;
   --color-btn-bg: #1b2330;
   --color-btn-border: #2b3545;
@@ -24,20 +24,20 @@ main {
   --color-btn-hover-border: #435570;
   --color-btn-active-bg: #1c2533;
   --color-btn-active-border: #61748d;
-  --color-btn-selected-bg: #1c2533;
+  --color-btn-selected-bg: #1e3c3c;
   --color-btn-primary-text: #111721;
-  --color-btn-primary-bg: #90c2ff;
+  --color-btn-primary-bg: #8ed5c7;
   --color-btn-primary-border: transparent;
-  --color-btn-primary-hover-bg: #c9e2ff;
+  --color-btn-primary-hover-bg: #b3e5dc;
   --color-btn-primary-hover-border: transparent;
-  --color-btn-primary-selected-bg: #90c2ff;
+  --color-btn-primary-selected-bg: #8ed5c7;
   --color-btn-primary-disabled-text: #11172199;
-  --color-btn-primary-disabled-bg: #90c2ff66;
+  --color-btn-primary-disabled-bg: #8ed5c766;
   --color-btn-primary-disabled-border: transparent;
   --color-segmented-control-button-bg: #111721;
   --color-segmented-control-button-selected-border: #435570;
   --color-scale-gray-7: #2b3545;
-  --color-scale-blue-8: #1e385b;
+  --color-scale-blue-8: #1e3c3c;
 }
 
 main textarea::placeholder {

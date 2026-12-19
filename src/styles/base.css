@@ -37,7 +37,11 @@
     font: inherit;
   }
   :where(a, button, summary, input) {
-    -webkit-tap-highlight-color: rgb(49 130 246 / 0.14);
+    -webkit-tap-highlight-color: color-mix(
+      in srgb,
+      var(--color-accent) 14%,
+      transparent
+    );
   }
   :where(
     a,

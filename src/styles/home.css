@@ -94,6 +94,7 @@
   align-items: center;
   gap: 0.12em;
   min-height: 44px;
+  min-width: 44px;
   color: var(--color-accent);
   font-size: var(--text-md);
   font-weight: var(--weight-medium);
@@ -102,6 +103,9 @@
     text-decoration: underline;
     text-underline-offset: 4px;
   }
+}
+.topic-nav a:active {
+  background: var(--color-accent-subtle);
 }
 .topic-nav a::before {
   content: "#";

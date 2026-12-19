@@ -30,13 +30,13 @@ export const LETTERS = [
 export const SITE_COLORS = {
   light: {
     bg: "#ffffff",
-    brand: "#3182f6",
+    brand: "#294d76",
     heading: "#191f28",
     muted: "#5e6b7a",
   },
   dark: {
     bg: "#111721",
-    brand: "#90c2ff",
+    brand: "#99bce2",
     heading: "#f9fafb",
     muted: "#b0b8c1",
   },
@@ -46,7 +46,7 @@ function svg(content: string) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="${MARK_VIEW_BOX}">${content}</svg>`;
 }
 
-/** The adaptive favicon has a blue fallback for SVG readers without CSS. */
+/** The adaptive favicon has a navy fallback for SVG readers without CSS. */
 export function markSvg(mode: keyof typeof SITE_COLORS | "auto") {
   const { brand } = SITE_COLORS[mode === "auto" ? "light" : mode];
   const style =

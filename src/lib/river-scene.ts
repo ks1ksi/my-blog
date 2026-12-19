@@ -72,9 +72,7 @@ type Layer = {
   mode?: "day" | "night";
 };
 
-// Ordered back to front. The same scene is drawn once for HTML and inlined
-// into social cards, so neither needs a runtime image request.
-export const riverLayers: Layer[] = [
+const skyline: Layer[] = [
   // A pale sky with a low sun, or a crescent and stars.
   {
     color: "sun",
@@ -162,7 +160,7 @@ export const riverLayers: Layer[] = [
     color: "sunlight",
     d: "M50 68h36v1H50zm-9 4h19v1H41zm20 2h23v1H61zm-7 3h19v1H54zm14 2h15v1H68zm-12 2h11v1H56zm6 3h13v1H62zm8 4h8v1h-8zm34-6h12v1h-12zm12 2h16v1h-16zm41-7h9v1h-9z",
   },
-  // Concrete piers, steel spans and a four-car train.
+  // Concrete piers and steel spans.
   {
     color: "ripple",
     d: arches(
@@ -182,6 +180,9 @@ export const riverLayers: Layer[] = [
   { color: "ink", d: arches((x) => block(x - 1, 69, 6) + block(x - 1, 76, 6)) },
   { color: "ink", d: "M6 62h228v3H6z" },
   { color: "metal", d: "M9 63h222v1H9z" },
+];
+
+const train: Layer[] = [
   {
     color: "steel",
     d: cars(
@@ -201,7 +202,9 @@ export const riverLayers: Layer[] = [
         block(x + 20, 56, 1, 6) + block(x + 1, 61, 3) + block(x + 16, 61, 3),
     ),
   },
-  // Tree canopies framing the near bank.
+];
+
+const trees: Layer[] = [
   {
     color: "leaf",
     d: "M0 70v-4h6v-4h4v-7h3v-3h5v2h3v5h5v2h4v5h6v-2h4v-4h6v3h3v5h4v4h5v3H9v-2H4v-3zm182 5v-4h6v-4h3v-4h3v-2h5v3h3v2h6v-6h5v-4h4v-3h6v2h3v3h2v4h5v4h3v3h4v4h-8v3z",
@@ -220,13 +223,21 @@ export const riverLayers: Layer[] = [
   },
 ];
 
+// Both renderers use the same paint order. Only the homepage moves the train.
+export const riverGroups = [
+  { name: "skyline", layers: skyline },
+  { name: "train", layers: train },
+  { name: "trees", layers: trees },
+];
+
 export function layerColor(color: Layer["color"], fixed = false) {
   if (color === "sun") return "#ffa469";
   return fixed ? night[color] : `var(--${color}, ${night[color]})`;
 }
 
 export function nightRiverSvg() {
-  const paths = riverLayers
+  const paths = riverGroups
+    .flatMap(({ layers }) => layers)
     .filter((layer) => layer.mode !== "day")
     .map(({ color, d }) => `<path fill="${layerColor(color, true)}" d="${d}"/>`)
     .join("");

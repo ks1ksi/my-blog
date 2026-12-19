@@ -66,25 +66,23 @@ test("archive year headings respond to mouse and keyboard without sticking on to
   hasTouch,
 }) => {
   await page.goto("/blog/");
-  const summary = page.locator("[data-year-details] > summary").first();
+  const details = page.locator("[data-year-details]").first();
+  const summary = details.locator("summary");
   const year = summary.getByRole("heading");
   const count = summary.locator(".year-count");
   const normal = await year.evaluate((el) => getComputedStyle(el).color);
   const muted = await count.evaluate((el) => getComputedStyle(el).color);
-  const accent = await summary.evaluate(
-    (el) => getComputedStyle(el, "::before").color,
-  );
+  const mark = summary.locator(".year-mark");
+  const accent = await mark.evaluate((el) => getComputedStyle(el).color);
+  const verticalStroke = () =>
+    mark.evaluate((el) => getComputedStyle(el, "::after").transform);
   expect(accent).not.toBe(normal);
+  await expect(details).toHaveJSProperty("open", true);
+  expect(await verticalStroke()).toBe("matrix(1, 0, 0, 0, 0, 0)");
   if (hasTouch) {
-    const expanded = await summary.evaluate((el) =>
-      el.parentElement!.hasAttribute("open"),
-    );
     await summary.tap();
-    await expect
-      .poll(() =>
-        summary.evaluate((el) => el.parentElement!.hasAttribute("open")),
-      )
-      .toBe(!expanded);
+    await expect(details).toHaveJSProperty("open", false);
+    await expect.poll(verticalStroke).toBe("none");
   } else {
     await summary.hover();
     await expect(year).toHaveCSS("color", accent);
