@@ -62,11 +62,12 @@ const lap = bridgeWidth + 84;
       const button = this.querySelector("button");
       if (!train?.animate || !button) return;
       const lap = Number(train.dataset.lap);
-      const motion = matchMedia("(prefers-reduced-motion: no-preference)");
       const rates = [1, 1.6, 2.2];
       let step = 0;
       button.hidden = false;
       button.onclick = () => {
+        // WebKit can update the button's CSS before notifying existing listeners.
+        const motion = matchMedia("(prefers-reduced-motion: no-preference)");
         if (!motion.matches) return;
         if (this.trip?.playState === "running") {
           // playbackRate can still reflect the previous frame on fast taps.
@@ -87,10 +88,13 @@ const lap = bridgeWidth + 84;
         );
         this.trip = trip;
         this.classList.add("moving");
-        const stop = () => trip.cancel();
-        motion.addEventListener?.("change", stop);
+        // A queued change can arrive after a new ride starts with motion allowed.
+        const stopIfReduced = () => {
+          if (!motion.matches) trip.cancel();
+        };
+        motion.addEventListener?.("change", stopIfReduced);
         trip.oncancel = trip.onfinish = () => {
-          motion.removeEventListener?.("change", stop);
+          motion.removeEventListener?.("change", stopIfReduced);
           if (trip === this.trip) {
             this.trip = undefined;
             this.classList.remove("moving");

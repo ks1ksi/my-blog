@@ -91,6 +91,16 @@ test("rapid clicks are capped and turning on reduced motion cancels the ride", a
   await expect
     .poll(() => trip.evaluate((node) => node.getAnimations().length))
     .toBe(0);
+
+  // An immediate keyboard start must survive a queued motion preference change.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await bridge.press("Enter");
+  const restarted = await trip.evaluate(async (node) => {
+    const [animation] = node.getAnimations();
+    await animation.ready;
+    return animation.playbackRate;
+  });
+  expect(restarted).toBe(1);
 });
 
 test("navigation moves only the arrow, and post tags have independent touch targets", async ({
