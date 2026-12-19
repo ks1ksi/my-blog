@@ -9,6 +9,7 @@ const template = read("templates/template.md");
 // Exercise the actual vault plugin's public commands without needing the desktop app.
 function vaultSession() {
   const commands = {};
+  const ribbon = {};
   const notices = [];
   const files = [];
   let modal;
@@ -33,7 +34,10 @@ function vaultSession() {
         return file;
       },
     },
-    workspace: { getLeaf: () => ({ openFile }) },
+    workspace: {
+      getLeaf: () => ({ openFile }),
+      getActiveViewOfType: vi.fn(),
+    },
     metadataCache: {
       getFileCache: (file) => ({
         ...cache,
@@ -68,7 +72,9 @@ function vaultSession() {
     MarkdownView: class {},
     Plugin: class {
       app = app;
-      addRibbonIcon() {}
+      addRibbonIcon(icon, label, callback) {
+        ribbon[label] = { icon, callback };
+      }
       addCommand(command) {
         commands[command.id] = command;
       }
@@ -104,6 +110,8 @@ function vaultSession() {
   };
   return {
     commands,
+    ribbon,
+    workspace: app.workspace,
     notices,
     files,
     cache,
@@ -119,6 +127,47 @@ function vaultSession() {
     },
   };
 }
+
+it("shares the draft actions between the ribbon and command palette", () => {
+  const { ribbon, commands } = vaultSession();
+  expect(ribbon["블로그 새 글"].callback).toBe(commands["new-post"].callback);
+  expect(ribbon["블로그 초안 이어 쓰기"].callback).toBe(
+    commands["open-draft"].callback,
+  );
+  expect(new Set(Object.values(ribbon).map(({ icon }) => icon)).size).toBe(3);
+});
+
+it("checks the current editor from the ribbon and leaves the post unpublished", async () => {
+  const session = vaultSession();
+  const check = session.ribbon["블로그 발행 전 확인"].callback;
+  check();
+  expect(session.notices.at(-1)).toContain("blog 폴더");
+
+  await session.create("버튼 확인");
+  const [file] = session.files;
+  const editor = { getValue: () => file.text };
+  session.workspace.getActiveViewOfType.mockReturnValue({
+    file,
+    editor,
+    getMode: () => "preview",
+  });
+  check();
+  expect(session.notices.at(-1)).toContain("편집 보기");
+
+  session.workspace.getActiveViewOfType.mockReturnValue({
+    file,
+    editor,
+    getMode: () => "source",
+  });
+  check();
+  expect(session.notices.at(-1)).toContain("본문이 비어");
+  file.text += "버튼으로 검사합니다.";
+  const before = file.text;
+  check();
+  expect(session.notices.at(-1)).toContain("기본 항목을 확인했습니다");
+  expect(file.text).toBe(before);
+  expect(session.resume()).toEqual([file]);
+});
 
 it("creates a Korean draft, preserves punctuation and refuses duplicate files and URLs", async () => {
   const session = vaultSession();
@@ -196,17 +245,23 @@ it("also creates a valid draft with the built-in Templates plugin", () => {
     tags: [],
   });
   const shortcuts = JSON.parse(read(".obsidian/hotkeys.json"));
-  for (const [command, key] of Object.entries({
+  const bindings = {
     "blog-writer:new-post": "B",
     "blog-writer:open-draft": "D",
     "blog-writer:check-post": "Enter",
     "insert-template": "M",
-  })) {
-    expect(shortcuts[command]).toContainEqual({
-      modifiers: ["Mod", "Shift"],
-      key,
-    });
+  };
+  for (const [command, key] of Object.entries(bindings)) {
+    expect(shortcuts[command]).toEqual([{ modifiers: ["Mod", "Shift"], key }]);
   }
+  const keys = Object.values(shortcuts)
+    .flat()
+    .map(({ modifiers, key }) =>
+      [...modifiers].sort().concat(key.toUpperCase()).join("+"),
+    );
+  expect(new Set(keys).size).toBe(keys.length);
+  expect(keys).not.toContain("Mod+N");
+  expect(keys).not.toContain("Mod+Shift+S");
   expect(JSON.parse(read(".obsidian/app.json"))).toMatchObject({
     newFileFolderPath: "blog",
     attachmentFolderPath: "images",

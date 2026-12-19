@@ -241,16 +241,28 @@ module.exports = class BlogWriter extends Plugin {
       modal.shouldRestoreSelection = false;
       modal.open();
     };
+    const resume = () => {
+      const picker = new DraftPicker(this.app);
+      picker.setPlaceholder("이어 쓸 글을 검색하세요");
+      picker.open();
+    };
+
     this.addRibbonIcon("pen-line", "블로그 새 글", create);
+    this.addRibbonIcon("file-clock", "블로그 초안 이어 쓰기", resume);
+    this.addRibbonIcon("list-checks", "블로그 발행 전 확인", () => {
+      const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+      if (!view || !isPost(view.file))
+        return new Notice("blog 폴더의 글을 열어 주세요.");
+      if (view.getMode() !== "source")
+        return new Notice("편집 보기로 전환한 뒤 다시 확인해 주세요.");
+      checkPost(this.app, view.editor, view.file);
+    });
+
     this.addCommand({ id: "new-post", name: "새 글 작성", callback: create });
     this.addCommand({
       id: "open-draft",
       name: "초안 이어 쓰기",
-      callback: () => {
-        const picker = new DraftPicker(this.app);
-        picker.setPlaceholder("이어 쓸 글을 검색하세요");
-        picker.open();
-      },
+      callback: resume,
     });
     this.addCommand({
       id: "check-post",
