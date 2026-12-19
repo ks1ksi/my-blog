@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("the train moves only on a theme change and respects reduced motion", async ({
+test("the train starts still, shifts with the theme and respects reduced motion", async ({
   page,
 }) => {
   await page.emulateMedia({
@@ -38,6 +38,59 @@ test("the train moves only on a theme change and respects reduced motion", async
   await page.locator('[data-theme-value="light"]').click();
   await expect(train).toHaveCSS("transform", "none");
   await expect(train).toHaveCSS("transition-duration", "0s");
+});
+
+test("bridge taps and keyboard activation speed up one lap without restarting it", async ({
+  page,
+  hasTouch,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  const bridge = page.getByRole("button", { name: /전철 출발/ });
+  const trip = page.locator(".river-scene .trip");
+  const bounds = await bridge.boundingBox();
+  expect(bounds!.height).toBeGreaterThanOrEqual(44);
+  await expect(trip).toHaveCSS("transform", "none");
+  const activate = () => (hasTouch ? bridge.tap() : bridge.click());
+  await activate();
+  const lap = await trip.evaluateHandle((node) => node.getAnimations()[0]);
+  const rate = () => lap.evaluate((animation) => animation.playbackRate);
+  expect(await rate()).toBe(1);
+  await activate();
+  await expect.poll(rate).toBeCloseTo(1.6);
+  await bridge.press("Space");
+  await expect.poll(rate).toBeCloseTo(2.2);
+  expect(await bridge.boundingBox()).toEqual(bounds);
+  await lap.evaluate(async (animation) => {
+    await animation.finished;
+  });
+  await expect(trip).toHaveCSS("transform", "none");
+  expect(await trip.evaluate((node) => node.getAnimations().length)).toBe(0);
+});
+
+test("rapid clicks are capped and turning on reduced motion cancels the ride", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const bridge = page.getByRole("button", { name: /전철 출발/ });
+  const trip = page.locator(".river-scene .trip");
+  // Dispatch all activations before the animation can advance a frame.
+  await bridge.evaluate((button: HTMLButtonElement) => {
+    for (let tap = 0; tap < 5; tap++) button.click();
+  });
+  await expect
+    .poll(() =>
+      trip.evaluate((node) => node.getAnimations().map((a) => a.playbackRate)),
+    )
+    .toEqual([2.2]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(bridge).toBeHidden();
+  await expect(trip).toHaveCSS("transform", "none");
+  await expect
+    .poll(() => trip.evaluate((node) => node.getAnimations().length))
+    .toBe(0);
 });
 
 test("navigation moves only the arrow, and post tags have independent touch targets", async ({

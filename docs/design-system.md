@@ -8,8 +8,8 @@ The interface uses Astro-rendered HTML and the ordered style imports in
 The home page introduces Seungil Kim, the existing role and technology stack,
 four topic links, five recent posts and contact links. A pixel illustration
 of Seoul and the river shares its geometry with the social previews. The sky,
-lights and water change with the color scheme. The SVG needs no network
-request or client script.
+lights and water change with the color scheme. The illustration renders
+inline without JavaScript. The homepage adds an optional train ride.
 
 The navy mark and the dot after the name echo the bridge. Teal links
 pick up the riverbank greens and stand apart from the gray dates. Their
@@ -90,8 +90,11 @@ comment actions, text and interactive elements in both modes.
   heading depth and handles skipped levels. Only the vertical stroke of the
   year marker animates. The list opens and closes immediately.
 - The homepage train shifts one pixel per step when the theme changes.
-  Social cards keep the centered train. With reduced motion the homepage
-  also keeps it centered.
+  Activating the bridge starts one four-second lap. Two more activations
+  raise the speed to 1.6× and 2.2× without restarting the lap. The button
+  stays over the bridge, accepts keyboard input and leaves scrolling and
+  pinch zoom to the browser. Reduced motion stops the ride, hides the button
+  and centers the train. Social cards always show the centered train.
 - Only fine pointers with hover and no coarse input move navigation arrows.
   Link hit areas stay fixed. Post tags have a minimum 44px target in both
   dimensions when any coarse pointer is available.

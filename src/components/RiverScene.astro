@@ -1,29 +1,147 @@
 ---
 import { riverGroups, layerColor } from "@lib/river-scene";
+
+// The second set of cars enters behind the left trees as the last car exits.
+const bridgeWidth = 204;
+const lap = bridgeWidth + 84;
 ---
 
-<svg
-  class="river-scene"
-  aria-hidden="true"
-  focusable="false"
-  viewBox="0 0 240 98"
-  width="480"
-  height="196"
-  shape-rendering="crispEdges"
->
-  {riverGroups.map(({ name, layers }) => (
-    <g class={name}>
-      {layers.map(({ d, color, mode }) => (
+<river-crossing class="river-scene">
+  <svg
+    class="river-art"
+    aria-hidden="true"
+    focusable="false"
+    viewBox="0 0 240 98"
+    width="480"
+    height="196"
+    shape-rendering="crispEdges"
+  >
+    <defs>
+      <clipPath id="bridge-span">
+        <rect x="16" y="50" width={bridgeWidth} height="14" />
+      </clipPath>
+    </defs>
+    {riverGroups.map(({ name, layers }) => {
+      const paths = layers.map(({ d, color, mode }) => (
         <path d={d} fill={layerColor(color)} class={mode} />
-      ))}
-    </g>
-  ))}
-</svg>
+      ));
+      if (name !== "train") return <g class={name}>{paths}</g>;
+      return (
+        <g clip-path="url(#bridge-span)">
+          <g class="train">
+            <g class="trip" data-lap={lap}>
+              <g id="river-cars">
+                {paths}
+                <path
+                  class="running-lights"
+                  d="M161 59h2v2h-2z"
+                  fill="#fff6bd"
+                />
+              </g>
+              <use href="#river-cars" x={-lap} />
+            </g>
+          </g>
+        </g>
+      );
+    })}
+  </svg>
+  <button
+    type="button"
+    class="ride-button"
+    hidden
+    aria-label="전철 출발. 달리는 동안 다시 누르면 빨라져요."
+  ></button>
+</river-crossing>
+
+<script>
+  class RiverCrossing extends HTMLElement {
+    private trip?: Animation;
+
+    connectedCallback() {
+      const train = this.querySelector<SVGGElement>(".trip");
+      const button = this.querySelector("button");
+      if (!train?.animate || !button) return;
+      const lap = Number(train.dataset.lap);
+      const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+      const rates = [1, 1.6, 2.2];
+      let step = 0;
+      button.hidden = false;
+      button.onclick = () => {
+        if (!motion.matches) return;
+        if (this.trip?.playState === "running") {
+          // playbackRate can still reflect the previous frame on fast taps.
+          if (step === rates.length - 1) return;
+          const rate = rates[++step];
+          if (this.trip.updatePlaybackRate) this.trip.updatePlaybackRate(rate);
+          else this.trip.playbackRate = rate;
+          return;
+        }
+        step = 0;
+        // Ease the trip in time, then snap positions to the pixel grid.
+        const trip = train.animate(
+          [
+            { transform: "translateX(0px)", easing: `steps(${lap})` },
+            { transform: `translateX(${lap}px)` },
+          ],
+          { duration: 4000, easing: "cubic-bezier(.28,.09,.7,1)" },
+        );
+        this.trip = trip;
+        this.classList.add("moving");
+        const stop = () => trip.cancel();
+        motion.addEventListener?.("change", stop);
+        trip.oncancel = trip.onfinish = () => {
+          motion.removeEventListener?.("change", stop);
+          if (trip === this.trip) {
+            this.trip = undefined;
+            this.classList.remove("moving");
+          }
+        };
+      };
+    }
+    disconnectedCallback() {
+      this.trip?.cancel();
+    }
+  }
+
+  if (window.customElements && !customElements.get("river-crossing")) {
+    customElements.define("river-crossing", RiverCrossing);
+  }
+</script>
 
 <style>
   .river-scene {
+    display: block;
+    position: relative;
+    width: 100%;
+  }
+  .river-art {
+    display: block;
     width: 100%;
     height: auto;
+  }
+  .ride-button,
+  .running-lights {
+    display: none;
+  }
+  .moving .running-lights {
+    display: inline;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ride-button:not([hidden]) {
+      display: block;
+      position: absolute;
+      inset: 59% 5% auto;
+      height: max(48px, 34%);
+      transform: translateY(-50%);
+      width: 90%;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .trip {
+      transform: none !important;
+    }
   }
   :global(html:not(.dark)) .river-scene {
     --cloud: #e3edf8;
