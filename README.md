@@ -82,7 +82,17 @@ The starter template is available at `src/content/templates/template.md`.
 
 ## Obsidian
 
-If you want to edit posts in Obsidian, open `src/content` as the vault.
+Open **`src/content`** as the Obsidian vault. The repository root has separate settings.
+See the [Korean writing guide](src/content/글쓰기%20안내.md).
+
+- Click the pen icon or press **Ctrl/Cmd + Shift + B** to create a dated draft from the shared template.
+- Press **Ctrl/Cmd + Shift + D** to resume a draft. Use **Ctrl/Cmd + Shift + Enter** in the editor to check the post and fill missing image descriptions. These commands also appear under 블로그 in the command palette.
+- The bundled community plugins require Obsidian 1.13.6 or later. Git authentication and sync settings remain local to each device.
+- Uncheck `draft` when the post is ready for the next build. Drafts stay out of the site but are still visible in Git if committed.
+- In restricted mode, name a new note in `blog` and insert `template` with **Ctrl/Cmd + Shift + M**.
+- The vault-local `blog-writer` plugin runs without network access or a build step. It never commits or pushes changes.
+
+### Shared settings
 
 - shared vault settings are tracked in `src/content/.obsidian`
 - personal workspace state in `src/content/.obsidian/workspace.json` is ignored

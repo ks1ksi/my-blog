@@ -114,6 +114,14 @@ function updateFrontmatterTags(markdown) {
 
   const { tags, endIndex } = parseTags(lines, tagsLineIndex);
   const normalizedTags = normalizeTags(tags);
+  // Obsidian rewrites the same list without quotes when a property changes.
+  // Validate tag values and order independently of the YAML presentation.
+  if (
+    tags.length === normalizedTags.length &&
+    tags.every((tag, index) => tag === normalizedTags[index])
+  ) {
+    return { markdown, changed: false, tags };
+  }
   const replacement = serializeTags(normalizedTags);
   const nextLines = [
     ...lines.slice(0, tagsLineIndex),

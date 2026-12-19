@@ -158,6 +158,7 @@ function isRelativeReference(path: string) {
 function findTargets<T>(
   index: TargetIndex<T>,
   target: string,
+  vaultFolder: "blog" | "images",
   currentDirectory = ".",
 ) {
   const path = target.trim().replaceAll("\\", "/");
@@ -169,7 +170,13 @@ function findTargets<T>(
   const resolvedPath = isRelativeReference(path)
     ? posix.join(currentDirectory, path)
     : path.replace(/^\//, "");
-  return index.paths.get(normalizeLookupKey(resolvedPath)) ?? [];
+  const key = normalizeLookupKey(resolvedPath);
+  const exact = index.paths.get(key);
+  if (exact) return exact;
+  // Obsidian disambiguates duplicate file names with vault-relative paths.
+  if (!isRelativeReference(path) && key.startsWith(vaultFolder + "/"))
+    return index.paths.get(key.slice(vaultFolder.length + 1)) ?? [];
+  return [];
 }
 
 function logDiagnostic(diagnostic: ObsidianLinkDiagnostic) {
@@ -333,7 +340,7 @@ export function createObsidianLinkResolver(options: ObsidianLinkOptions = {}) {
               ),
             ),
           ) ?? [])
-        : findTargets(imageIndex, imagePath);
+        : findTargets(imageIndex, imagePath, "images");
       if (matches.length !== 1) {
         reportUnresolved("image", [...matches].sort());
         return {
@@ -381,6 +388,7 @@ export function createObsidianLinkResolver(options: ObsidianLinkOptions = {}) {
     const matches = findTargets(
       postIndex,
       stripMarkdownExtension(target.path),
+      "blog",
       currentDirectory,
     );
     if (matches.length !== 1) {

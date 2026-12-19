@@ -1,5 +1,10 @@
 {
   "showLineNumber": true,
   "alwaysUpdateLinks": true,
-  "attachmentFolderPath": "images"
+  "attachmentFolderPath": "images",
+  "newFileLocation": "folder",
+  "newFileFolderPath": "blog",
+  "newLinkFormat": "shortest",
+  "useMarkdownLinks": false,
+  "propertiesInDocument": "visible"
 }

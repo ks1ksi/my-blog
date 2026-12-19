@@ -1,0 +1,11 @@
+{
+  "types": {
+    "title": "text",
+    "date": "date",
+    "updatedDate": "date",
+    "draft": "checkbox",
+    "description": "text",
+    "tags": "tags",
+    "leadPhoto": "checkbox"
+  }
+}

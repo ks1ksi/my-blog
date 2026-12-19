@@ -1,5 +1,6 @@
 {
   "monospaceFontFamily": "JetBrains Mono",
   "accentColor": "",
-  "theme": "obsidian"
+  "theme": "obsidian",
+  "showRibbon": true
 }

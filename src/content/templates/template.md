@@ -1,9 +1,9 @@
 ---
-title: {{title}}
-date: {{date}}
-tags:
-  - life
+title: "{{title}}"
+date: "{{date:YYYY-MM-DD}}"
+draft: true
+description: ""
+tags: []
+leadPhoto: false
 ---
-
-## Hello
 

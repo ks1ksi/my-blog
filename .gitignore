@@ -29,6 +29,10 @@ tmp/
 
 # obsidian workspace state
 src/content/.obsidian/workspace.json
+src/content/.obsidian/workspace-mobile.json
+# Per-device Git settings and generated credential prompt helper
+src/content/.obsidian/plugins/obsidian-git/data.json
+src/content/.obsidian/plugins/obsidian-git/obsidian_askpass.sh
 
 # browser test artifacts
 playwright-report/

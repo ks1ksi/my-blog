@@ -101,6 +101,26 @@ function walkFiles(dir: string) {
 }
 
 describe("remarkObsidianLink", () => {
+  it("resolves paths copied from the vault without falling back to a duplicate basename", () => {
+    expect(resolveRaw("[[blog/notes/Nested Post.md]]")).toMatchObject({
+      type: "link",
+      url: "/blog/notes/nested-post/",
+    });
+    expect(
+      resolveRaw("![[images/image.png|화면]]", "Simple Post", {
+        images: ["image.png", "other/image.png"],
+      }),
+    ).toMatchObject({
+      type: "image",
+      url: "../images/image.png",
+      alt: "화면",
+    });
+    expect(resolveRaw("[[blog/Draft Post|미공개]]")).toEqual({
+      type: "text",
+      value: "미공개",
+    });
+  });
+
   it("transforms links while preserving surrounding text and multiple tokens", () => {
     const children = transformText(
       "Before [[Simple Post]] and [[Real MySQL 8.0 8장 인덱스|DB index]] after",
