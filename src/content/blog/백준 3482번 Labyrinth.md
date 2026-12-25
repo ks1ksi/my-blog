@@ -12,7 +12,7 @@ tags:
 [백준 3482번: Labyrinth](https://www.acmicpc.net/problem/3482)
 
 ## 아이디어
-미궁에서 밧줄을 가장 길게 연결하는 방법을 구해야 한다. 즉 **"가장 멀리 떨어진 두 노드"**의 길이를 구하면 된다. 어떻게 구하면 좋을까?
+미궁에서 밧줄을 가장 길게 연결하는 방법을 구해야 한다. 즉 "**가장 멀리 떨어진 두 노드**"의 길이를 구하면 된다. 어떻게 구하면 좋을까?
 
 문제에 **"The labyrinth is designed in such a way that there is exactly one path between any two free blocks.** Consequently, if we find the proper hooks to connect, it is easy to find the right path connecting them." 라고 써있다.
 

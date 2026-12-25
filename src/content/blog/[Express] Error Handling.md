@@ -86,7 +86,7 @@ function wrapAsync(fn) {
 }
 ```
 
-프로미스를 반환하는 fn 함수에서** rejection이 발생하면 catch에서 next() 즉 에러 핸들링 미들웨어로 넘겨버린다. **
+프로미스를 반환하는 fn 함수에서 **rejection이 발생하면 catch에서 next() 즉 에러 핸들링 미들웨어로 넘겨버린다.**
 
 ```js
 const app = require('express')();

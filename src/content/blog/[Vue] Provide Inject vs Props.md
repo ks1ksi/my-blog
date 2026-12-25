@@ -132,11 +132,11 @@ provide, inject의 **두 가지 중요한 특징**이 있다.
 
 이 특징이 props를 사용해야 할 때와 provide/inject를 사용해야 할 때를 구분해준다고 생각한다.
 
->provide, inject만 사용하면 **데이터가 어디에서 어디로 가는지 알 수 없다. **
+>provide, inject만 사용하면 **데이터가 어디에서 어디로 가는지 알 수 없다.**
 props만 사용하면 멀리 **떨어진 컴포넌트에게 데이터를 전달하는게 매우 불편하다.**
 
 따라서 두 가지 경우를 적절하게 사용해야 한다!
-_나중에 Vue 디자인 패턴에 대해 더 공부해봐야겠다. _
+_나중에 Vue 디자인 패턴에 대해 더 공부해봐야겠다._
 
 
 출처는 [Vue 공식 가이드의 Provide / Inject](https://ko.vuejs.org/guide/components/provide-inject)이다.
