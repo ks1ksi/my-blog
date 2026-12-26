@@ -1,8 +1,8 @@
 import type { APIRoute } from "astro";
-import { markSvg } from "@lib/brand";
+import { faviconSvg } from "@lib/brand";
 
-// Follows the browser theme so the tab icon never disappears into the tab bar.
-const svg = markSvg("auto");
+// A tile with its own background, so the icon never disappears into the tab bar.
+const svg = faviconSvg();
 
 export const GET: APIRoute = () =>
   new Response(svg, { headers: { "Content-Type": "image/svg+xml" } });

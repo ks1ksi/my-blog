@@ -31,14 +31,15 @@ baseline and top edge, even when fonts are blocked. Below 20rem of available
 header width the first letter stands alone and the home link keeps its
 accessible name.
 
-The SVG tab icon follows the browser theme. Its ICO fallback includes 16, 32
-and 48px images with transparent corners. Home screen icons reverse the same
-mark onto the brand color. The maskable variant leaves extra room for a circular crop.
-The icon and share image URLs include a revision derived from the artwork.
+The tab icon is a rounded brand-color tile with the mark in light ink, so it
+reads on any tab color. Its ICO fallback includes 16, 32 and 48px images with
+transparent corners. Home screen icons use the same colors. The maskable variant leaves extra room for a circular crop.
+The icon URLs include a revision derived from the artwork. Each share image URL
+includes a revision of its own card, so a new layout or title gets a new URL.
 The original paths still work for clients that request them directly.
 
 The cards use a 1200 by 630 border-box canvas. Preserve its edge clearance when
-adjusting the title, date, tags or illustration. The Giscus styles under `public/giscus/` mirror
+adjusting the title, wordmark or illustration. The Giscus styles under `public/giscus/` mirror
 the site palette. The theme tests check the shared colors, code highlighting,
 comment actions, text and interactive elements in both modes.
 

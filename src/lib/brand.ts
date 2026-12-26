@@ -46,14 +46,16 @@ function svg(content: string) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="${MARK_VIEW_BOX}">${content}</svg>`;
 }
 
-/** The adaptive favicon has a navy fallback for SVG readers without CSS. */
-export function markSvg(mode: keyof typeof SITE_COLORS | "auto") {
-  const { brand } = SITE_COLORS[mode === "auto" ? "light" : mode];
-  const style =
-    mode === "auto"
-      ? `<style>@media (prefers-color-scheme:dark){path{fill:${SITE_COLORS.dark.brand}}}</style>`
-      : "";
-  return svg(`${style}<path fill="${brand}" d="${MARK_PATH}"/>`);
+export function markSvg(mode: keyof typeof SITE_COLORS) {
+  return svg(`<path fill="${SITE_COLORS[mode].brand}" d="${MARK_PATH}"/>`);
+}
+
+/** The tile carries its own background, so it reads on any tab color. */
+export function faviconSvg() {
+  const { bg, brand } = SITE_COLORS.light;
+  return svg(
+    `<rect width="64" height="64" rx="14" fill="${brand}"/><path fill="${bg}" transform="translate(7 7) scale(.78)" d="${MARK_PATH}"/>`,
+  );
 }
 
 export function wordmarkSvg(mode: keyof typeof SITE_COLORS) {
@@ -86,8 +88,7 @@ export const APP_ICONS = [
 // Refresh cached images when the artwork changes. Preserve the conventional
 // unversioned files for clients that discover them directly.
 const revision = createHash("sha256")
-  .update(markSvg("auto"))
-  .update(wordmarkSvg("dark"))
+  .update(faviconSvg())
   .update(appIconSvg())
   .update(appIconSvg("maskable"))
   .digest("hex")

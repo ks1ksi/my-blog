@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
-import { APP_ICONS, brandAssetPath, markSvg } from "../src/lib/brand.ts";
+import { APP_ICONS, brandAssetPath, faviconSvg } from "../src/lib/brand.ts";
+import { homeOgImagePath, postOgImagePath } from "../src/lib/og-card.ts";
 import { SITE_URL, SITE_LOCALE } from "../src/config/site.mjs";
 import {
   array,
@@ -36,8 +37,8 @@ const iconFiles = [
   ["manifest", "/site.webmanifest"],
 ];
 const svg = fs.readFileSync(path.join(root, "favicon.svg"), "utf8");
-if (svg.trim() !== markSvg("auto"))
-  check("favicon.svg", "stale or missing adaptive artwork");
+if (svg.trim() !== faviconSvg())
+  check("favicon.svg", "stale or missing artwork");
 const manifest = JSON.parse(
   fs.readFileSync(path.join(root, "site.webmanifest"), "utf8"),
 );
@@ -152,7 +153,12 @@ for (const { relative, nodes, url } of pages.values()) {
       problems.push(`inconsistent ${prefix} preview`);
   }
   const expectedImage = siteUrl(
-    brandAssetPath(post ? `/og${url.pathname.slice(0, -1)}.png` : "/og.png"),
+    post
+      ? postOgImagePath(
+          url.pathname.slice("/blog/".length, -1),
+          meta("og:title").replace(` | ${meta("og:site_name")}`, ""),
+        )
+      : homeOgImagePath(),
   );
   if (
     image !== expectedImage ||

@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { markSvg } from "@lib/brand";
+import { faviconSvg } from "@lib/brand";
 import { renderSvgPng } from "@lib/og";
 
 const SIZES = [16, 32, 48];
@@ -27,7 +27,7 @@ function icoFromPngs(images: { size: number; png: Uint8Array }[]) {
 }
 
 export const GET: APIRoute = () => {
-  const svg = markSvg("light");
+  const svg = faviconSvg();
   const ico = icoFromPngs(
     SIZES.map((size) => ({ size, png: renderSvgPng(svg, size) })),
   );

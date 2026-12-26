@@ -3,6 +3,7 @@ import "../styles/global.css";
 import { ClientRouter } from "astro:transitions";
 import { SITE } from "@consts";
 import { brandAssetPath, SITE_COLORS } from "@lib/brand";
+import { homeOgImagePath } from "@lib/og-card";
 import devFontStyles from "../styles/search-fonts.css?url";
 import katexStyles from "katex/dist/katex-swap.min.css?inline";
 import mathMain from "katex/dist/fonts/KaTeX_Main-Regular.woff2?url";
@@ -25,7 +26,7 @@ interface Props {
 const {
   title,
   description,
-  image = brandAssetPath("/og.png"),
+  image = homeOgImagePath(),
   type = "website",
   publishedTime,
   modifiedTime,
@@ -66,7 +67,7 @@ const toIsoString = (date: string | Date) =>
   </style>
 </noscript>
 {import.meta.env.DEV && <link rel="stylesheet" href={devFontStyles} />}
-{/* Advertising 16px or 32px here makes Chrome prefer the ICO over the adaptive SVG. */}
+{/* Advertising 16px or 32px here makes Chrome prefer the ICO over the sharper SVG. */}
 <link rel="icon" href={brandAssetPath("/favicon.ico")} sizes="48x48" />
 <link
   rel="icon"

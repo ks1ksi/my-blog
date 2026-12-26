@@ -1,6 +1,12 @@
 import { Resvg } from "@resvg/resvg-js";
 import { describe, expect, it } from "vitest";
-import { appIconSvg, markSvg, SITE_COLORS, wordmarkSvg } from "./brand";
+import {
+  appIconSvg,
+  faviconSvg,
+  markSvg,
+  SITE_COLORS,
+  wordmarkSvg,
+} from "./brand";
 
 const raster = (svg: string, width: number) =>
   new Resvg(svg, { fitTo: { mode: "width", value: width } }).render();
@@ -17,14 +23,17 @@ describe("site artwork", () => {
           icon.subarray(row, row + 63 * 4),
         );
       }
-      const tab = raster(markSvg(mode), 16).pixels;
-      expect(tab[3]).toBe(0);
-      const stem = (8 * 16 + 5) * 4;
-      expect(tab.toString("hex", stem, stem + 4)).toBe(
-        SITE_COLORS[mode].brand.slice(1) + "ff",
-      );
     });
   }
+
+  it("draws the tab icon as a brand tile with rounded transparent corners", () => {
+    const { pixels } = raster(faviconSvg(), 16);
+    const at = (x: number, y: number) =>
+      pixels.toString("hex", (y * 16 + x) * 4, (y * 16 + x) * 4 + 4);
+    expect(pixels[3]).toBeLessThan(128);
+    expect(at(8, 0)).toBe(SITE_COLORS.light.brand.slice(1) + "ff");
+    expect(at(6, 8)).toBe(SITE_COLORS.light.bg.slice(1) + "ff");
+  });
 
   it("keeps the maskable icon opaque with the entire letter in the safe circle", () => {
     const { pixels, width } = raster(appIconSvg("maskable"), 512);
