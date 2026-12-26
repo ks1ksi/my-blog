@@ -38,8 +38,13 @@ for (const route of ["/", "/blog/"])
         });
       const page = await context.newPage();
       await page.goto(`${origin}${route}`);
-      if (route === "/blog/")
+      if (route === "/blog/") {
         await page.locator('[data-year-state-bound="true"]').first().waitFor();
+        // Folded years leave a phone too little to scroll.
+        await page.locator(".year-section").evaluateAll((years) => {
+          for (const year of years) year.open = true;
+        });
+      }
       const y = route === "/" ? 400 : 1200;
       await page.evaluate(async (y) => {
         await document.fonts.ready;
