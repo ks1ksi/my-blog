@@ -67,12 +67,6 @@
   --astro-code-token-string-expression: #0a3069;
   --astro-code-token-punctuation: #24292f;
   --astro-code-token-link: #0a3069;
-  /* Topic dots. Every dot sits next to its name or title. */
-  --topic-cs: #3f7fe0;
-  --topic-ps: #2a9d6e;
-  --topic-job: #d9822b;
-  --topic-life: #d6569b;
-  --topic-dev: #7d7e8a;
 }
 .dark {
   --color-bg: #0c0c0e;
@@ -103,9 +97,4 @@
   --astro-code-token-string-expression: #a5d6ff;
   --astro-code-token-punctuation: #c9d1d9;
   --astro-code-token-link: #a5d6ff;
-  --topic-cs: #6aa1f4;
-  --topic-ps: #4cc38a;
-  --topic-job: #f0a04b;
-  --topic-life: #ee7fb8;
-  --topic-dev: #8b8c99;
 }

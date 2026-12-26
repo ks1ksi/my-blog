@@ -92,7 +92,6 @@
 .topic-nav a {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
   min-height: 36px;
   padding-inline: 0.7rem;
   border: 1px solid var(--color-border);

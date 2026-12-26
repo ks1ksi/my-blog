@@ -23,17 +23,6 @@ export function readingTime(content: string) {
   return `${Math.max(1, Math.ceil(wordCount / 200))}분 분량`;
 }
 
-const TOPICS = ["job", "life", "ps", "cs"] as const;
-const COMPUTER_SCIENCE = ["os", "db", "network"];
-
-/** The one topic that colors a post in lists. Specific topics win over cs. */
-export function postTopic(tags: readonly string[] = []) {
-  return (
-    TOPICS.find((topic) => tags.includes(topic)) ??
-    (tags.some((tag) => COMPUTER_SCIENCE.includes(tag)) ? "cs" : "dev")
-  );
-}
-
 const LABEL_SENTENCE = /(정리|풀이|후기|기록|회고|목표)$/;
 
 /**

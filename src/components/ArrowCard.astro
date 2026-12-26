@@ -1,6 +1,6 @@
 ---
 import type { CollectionEntry } from "astro:content";
-import { cardSummary, postTopic } from "@lib/utils";
+import { cardSummary } from "@lib/utils";
 import { formatShortDate } from "@lib/dates";
 type Props = {
   entry: CollectionEntry<"blog">;
@@ -12,8 +12,7 @@ const tags = entry.data.tags ?? [];
 const date = formatShortDate(entry.data.date);
 ---
 
-<article class="post-card" data-topic={postTopic(tags)}>
-  <span class="post-dot" aria-hidden="true"></span>
+<article class="post-card">
   <Heading class="post-card-title">
     <a class="post-link" href={`/${entry.collection}/${entry.id}/`}>
       {entry.data.title}

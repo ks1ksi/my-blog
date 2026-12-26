@@ -26,11 +26,8 @@ const jsonLd = createWebsiteJsonLd();
         </div>
         <RiverScene />
         <nav class="topic-nav" aria-label="주제별로 읽기">
-          {TOPICS.map(({ NAME, HREF, TOPIC }) => (
-            <a href={HREF} data-topic={TOPIC}>
-              <span class="topic-dot" aria-hidden="true" />
-              {NAME}
-            </a>
+          {TOPICS.map(({ NAME, HREF }) => (
+            <a href={HREF}>{NAME}</a>
           ))}
         </nav>
       </section>

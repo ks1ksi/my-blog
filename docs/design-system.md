@@ -12,8 +12,7 @@ lights and water change with the color scheme. The illustration renders
 inline without JavaScript. The homepage adds an optional train ride.
 
 The page is a neutral near-white or near-black with one indigo accent, so the
-illustration, code and the topic dots carry the color. Each topic keeps one
-dot color in lists, chips and search. Article links retain their underline,
+illustration and code carry the color. Article links retain their underline,
 including when visited.
 
 | Role                   | Light     | Dark      |
@@ -60,7 +59,7 @@ comment actions, text and interactive elements in both modes.
 - The page container spans up to 64rem. The article container spans up to
   52rem including gutters. Keep its breakpoints in sync with the image
   `sizes` attribute in `src/lib/markdown.ts`.
-- Lists read like an inbox: a topic dot, the title, the date and one line of
+- Lists read like an inbox: the title, the date and one line of
   description. From 45rem of available width everything shares one line with
   the tags. The title link covers the row, with separate tag links.
 - Below 768px a bottom bar holds the tabs and search within thumb reach. In an
