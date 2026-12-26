@@ -37,7 +37,10 @@ Both commands use existing build output.
 ## Browser coverage
 
 The Quality workflow runs on pull requests, main pushes, quality/** pushes, and
-manual dispatch. It uses `npm ci`, the gated build and Playwright. The projects
+manual dispatch. One job runs `npm ci` and the gated build, then parallel jobs
+test that same build in Chromium (desktop and mobile), Firefox, desktop WebKit
+and mobile WebKit. When adding a Playwright project, add it to the matrix in
+`.github/workflows/quality.yml` too. The projects
 cover desktop Chromium, Firefox and WebKit, plus Chromium and WebKit with
 mobile device emulation. The suite exercises the following behavior.
 
