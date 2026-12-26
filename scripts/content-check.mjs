@@ -147,7 +147,7 @@ for (const page of pages.values()) {
     .join("\n");
   if (
     styles.includes(".article-heading") !== post ||
-    styles.includes(".hero-bio") !== (page.relative === "index.html")
+    styles.includes(".hero-description") !== (page.relative === "index.html")
   )
     fail(page, "page-specific styles do not match the route");
   if (post) {

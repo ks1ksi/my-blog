@@ -6,8 +6,8 @@ The interface uses Astro-rendered HTML and the ordered style imports in
 ## Visual language
 
 The home page introduces Seungil Kim, the existing role and technology stack,
-four topic links, five recent posts and contact links. A pixel illustration
-of Seoul and the river shares its geometry with the social previews. The sky,
+five recent posts and contact links. Topic links live in search, next to the
+tag index. A pixel illustration of Seoul and the river shares its geometry with the social previews. The sky,
 lights and water change with the color scheme. The illustration renders
 inline without JavaScript. The homepage adds an optional train ride.
 

@@ -8,16 +8,11 @@
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-items: end;
+  align-items: center;
   column-gap: var(--space-6);
   padding-block: 0.5rem 0;
 }
-.hero-bio {
-  align-self: end;
-}
 .hero .river-scene {
-  grid-area: 2 / 1;
-  align-self: center;
   width: min(100%, 26rem);
   margin: var(--space-3) auto 0;
 }
@@ -28,7 +23,6 @@
     padding-block: var(--space-3);
   }
   .hero .river-scene {
-    grid-area: 1 / 2 / 3;
     width: 100%;
     margin: 0;
   }
@@ -82,33 +76,6 @@
     display: none;
   }
 }
-.topic-nav {
-  display: flex;
-  align-self: start;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: var(--space-4);
-}
-.topic-nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding-inline: 0.7rem;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  color: var(--color-text);
-  background: var(--color-surface);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
-  @variant hover-or-focus {
-    background: var(--color-surface-muted);
-    color: var(--color-text-strong);
-  }
-}
-.topic-nav a:active {
-  background: var(--color-surface-muted);
-}
 .contact-section {
   display: flex;
   flex-wrap: wrap;
@@ -141,14 +108,6 @@
   }
   .home-stack {
     gap: 2rem;
-  }
-  /* One swipeable line that bleeds to both screen edges. */
-  .topic-nav {
-    flex-wrap: nowrap;
-    margin: var(--space-4) -1rem 0;
-    padding-inline: 1rem;
-    overflow-x: auto;
-    scrollbar-width: none;
   }
   .contact-section {
     gap: 0.3rem;
