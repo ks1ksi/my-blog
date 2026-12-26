@@ -50,7 +50,7 @@ const postCount = postsByYear.reduce(
               <span class="year-count">{posts.length}개</span>
               <span class="year-mark" aria-hidden="true"></span>
             </summary>
-            <ul class="post-list">
+            <ul class="post-list" data-titles>
               {posts.map((post) => (
                 <li>
                   <ArrowCard entry={post} heading="h3" hideYear />

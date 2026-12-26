@@ -44,7 +44,7 @@ const jsonLd = createBreadcrumbJsonLd([
         </h1>
         <p>글 {posts.length}개</p>
       </div>
-      <ul class="post-list">
+      <ul class="post-list" data-titles>
         {posts.map((post) => (
           <li>
             <ArrowCard entry={post} />

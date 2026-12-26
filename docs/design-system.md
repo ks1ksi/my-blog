@@ -59,9 +59,11 @@ comment actions, text and interactive elements in both modes.
 - The page container spans up to 64rem. The article container spans up to
   52rem including gutters. Keep its breakpoints in sync with the image
   `sizes` attribute in `src/lib/markdown.ts`.
-- Lists read like an inbox: the title, the date and one line of
-  description. From 45rem of available width everything shares one line with
-  the tags. The title link covers the row, with separate tag links.
+- Lists read like an inbox: the title, the date and a short description. From
+  45rem of available width everything shares one line with the tags. On narrow
+  screens the home page and related posts show the description in full, at most
+  two lines, and the archive and tag lists show titles only. The title link
+  covers the row, with separate tag links.
 - Below 768px a bottom bar holds the tabs and search within thumb reach. In an
   article it shows Back, the current section and the reading progress, and
   opens the outline as a sheet that drags shut. The article title moves into
