@@ -132,11 +132,14 @@ test("a tap or navigation never touches the browser tint or draws over the heade
   await tint.evaluate((node) => {
     (window as Window & { __tint?: Element }).__tint = node;
   });
-  for (const selector of [".site-brand", ".primary-nav a", "#theme-toggle"])
-    await expect(page.locator(selector).first()).toHaveCSS(
-      "-webkit-tap-highlight-color",
-      "rgba(0, 0, 0, 0)",
-    );
+  // Firefox has no tap highlight.
+  const highlight = "-webkit-tap-highlight-color";
+  if (await page.evaluate((name) => CSS.supports(name, "red"), highlight))
+    for (const selector of [".site-brand", ".primary-nav a", "#theme-toggle"])
+      await expect(page.locator(selector).first()).toHaveCSS(
+        highlight,
+        "rgba(0, 0, 0, 0)",
+      );
   await page.locator(".post-link").first().click();
   await expect(page.locator("article[data-pagefind-body]")).toBeVisible();
   expect(
