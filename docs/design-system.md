@@ -7,9 +7,13 @@ The interface uses Astro-rendered HTML and the ordered style imports in
 
 The home page introduces Seungil Kim, the existing role and technology stack,
 five recent posts and contact links. Topic links live in search, next to the
-tag index. A pixel illustration of Seoul and the river shares its geometry with the social previews. The sky,
-lights and water change with the color scheme. The illustration renders
-inline without JavaScript. The homepage adds an optional train ride.
+tag index. A pixel cross-section
+shows Teheran-ro at Yeoksam: office towers, Gangnam Finance Center and
+Centerfield above the street, and line 2 below it. `src/lib/city-scene.ts`
+draws it at build time and the colors change with the color scheme. It renders
+inline without JavaScript. One train passes on the first visit, and a tap on
+the tunnel sends the next one. The social previews still use the river scene
+in `src/lib/river-scene.ts`.
 
 The page is a neutral near-white or near-black with one indigo accent, so the
 illustration and code carry the color. Article links retain their underline,

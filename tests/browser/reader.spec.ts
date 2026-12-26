@@ -227,7 +227,7 @@ test("the home illustration and footer links stay intact with large text", async
   await openWithLargeText(page, "/");
   for (const width of [375, 768, 1024]) {
     await page.setViewportSize({ width, height: 1024 });
-    const scene = (await page.locator(".river-scene").boundingBox())!;
+    const scene = (await page.locator(".city-scene").boundingBox())!;
     expect(scene.width).toBeGreaterThanOrEqual(280);
     expect(scene.x + scene.width).toBeLessThanOrEqual(width);
     const wrapped = await page.locator(".footer-links a").evaluateAll((links) =>

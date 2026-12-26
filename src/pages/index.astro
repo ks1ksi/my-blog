@@ -5,7 +5,7 @@ import Container from "@components/Container.astro";
 import { SITE, HOME, SOCIALS } from "@consts";
 import ArrowCard from "@components/ArrowCard.astro";
 import NavigationArrow from "@components/NavigationArrow.astro";
-import RiverScene from "@components/RiverScene.astro";
+import CityScene from "@components/CityScene.astro";
 import Link from "@components/Link.astro";
 import { getRecentPosts } from "@lib/content";
 import { createWebsiteJsonLd } from "@lib/seo";
@@ -24,7 +24,7 @@ const jsonLd = createWebsiteJsonLd();
             <span>Kotlin · Spring Boot</span>
           </p>
         </div>
-        <RiverScene />
+        <CityScene />
       </section>
       <section aria-labelledby="recent-title">
         <div class="section-heading">
