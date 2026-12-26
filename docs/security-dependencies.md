@@ -23,6 +23,18 @@ The optional macOS watcher `fsevents` ships a prebuilt binary. The project
 denies its install script with npm's `allowScripts` setting. File watching
 was checked after a clean install on macOS with this setting.
 
+## Automatic update pull requests
+
+[Dependabot](../.github/dependabot.yml) checks npm packages and GitHub Actions
+every Saturday at 09:00 KST and opens pull requests for releases that are at
+least seven days old. Minor and patch npm updates share one pull request, and
+each major npm update gets its own. The Quality workflow runs on every one.
+Nothing merges automatically, because a merge to `main` deploys the site.
+
+TypeScript 7 is ignored until `@astrojs/check` accepts it. When it does, remove
+the `typescript` entry from the ignore list. `@types/node` stays on the Node
+major in `.node-version`; Dependabot does not update that pinned runtime.
+
 ## Scoped resolutions
 
 - SVGO resolves `css-what` 8.1.0.

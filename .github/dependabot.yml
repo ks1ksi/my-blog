@@ -1,0 +1,40 @@
+# Weekly update pull requests. Nothing merges on its own: a merge to main
+# deploys the site, so review each one after the Quality workflow passes.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: saturday
+      time: "09:00"
+      timezone: Asia/Seoul
+    # Give a broken or compromised release time to be caught upstream.
+    cooldown:
+      default-days: 7
+    # Minor and patch releases arrive together. Major releases stay separate.
+    groups:
+      npm-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # @astrojs/check 0.9.12 accepts TypeScript 5 or 6 only, and
+      # strict-peer-deps rejects 7. Remove this once the checker accepts it.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # Keep the types on the Node.js major pinned in .node-version.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: saturday
+      time: "09:00"
+      timezone: Asia/Seoul
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ["*"]
