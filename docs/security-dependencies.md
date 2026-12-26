@@ -37,7 +37,11 @@ major in `.node-version`; Dependabot does not update that pinned runtime.
 
 ## Scoped resolutions
 
-- SVGO resolves `css-what` 8.1.0.
+- SVGO resolves `css-select` 7.0.0 and `css-what` 8.1.0. SVGO 4.1.0 asks for
+  `css-select` 6, which depends on a `domutils` 3 release with no fix for the
+  [CPU exhaustion advisory](https://github.com/advisories/GHSA-42h4-gpjh-8xhf).
+  The site does not enable Astro's SVG optimizer, so SVGO does not run in the
+  build. Remove the `css-select` entry once SVGO accepts version 7 itself.
 - The math plugins resolve the same KaTeX dependency used by the page CSS.
   Public formulas, the feed and the search index each have separate tests
   for how the expression is presented.
