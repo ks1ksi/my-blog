@@ -62,14 +62,20 @@ A fade of `<main>` (Astro fallback animation) was shipped and reverted the
 same day: on the phone the old text visibly washed out to the background
 before the new page appeared. Navigation stays an instant one-step swap.
 
-## Native crossfade retried (2026-12-26)
+## Native crossfade retried and removed (2026-12-26)
 
-The owner asked to test transitions again after the Astro upgrade (7.3.5 to
-7.5.2). Two conditions differ from the versions that flashed. The header font
-no longer changes between pages, and Astro 7.4 restores scroll immediately and
-skips its transition when the browser supplies one, such as a back swipe.
+Astro 7.5.2 with a separately named, unanimated header shipped for half a day.
+The owner again saw the header flash on the phone and pages felt slower.
+Screencast frames of eight navigations (Pixel 7, 4x CPU, 150 ms latency) showed:
 
-Old and new pages now overlap at equal, opposite opacity, unlike the fallback
-fade that emptied the page first. The header has its own snapshot with no
-animation and no old image. Emulation cannot rule out a flash on a physical
-phone. To return to the instant swap, revert this commit.
+- the page took 120 to 190 ms longer to settle than with the instant swap;
+- Android's tap highlight drew a hard box over the header for about 150 ms;
+- the progress line appeared on top of the header after only 250 ms;
+- `theme-color` left the document and came back on every navigation, which can
+  repaint the address bar. Emulation cannot show that part.
+
+The instant swap is back, tap highlights are replaced by pressed styles, the
+line waits 800 ms, and the `theme-color` element persists. Pages and fonts are
+fetched while their links are on screen and stay in memory for five minutes
+(`src/lib/client/prefetch.ts`). The same navigations settle in 0.1 to 0.6 s
+instead of 0.4 to 1.1 s.

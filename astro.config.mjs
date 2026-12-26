@@ -89,8 +89,8 @@ export default defineConfig({
   site: SITE_URL,
   output: "static",
   trailingSlash: "always",
-  // Pages revalidates HTML on every visit. Speculative hover requests can
-  // overlap ClientRouter's fetch, even on a single touch activation.
+  // src/lib/client/prefetch.ts fetches pages with their font and hands them to
+  // the router, which would otherwise request the revalidated HTML again.
   prefetch: false,
   // Start rendering without an extra stylesheet round trip on mobile networks.
   build: { inlineStylesheets: "always" },

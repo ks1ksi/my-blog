@@ -35,6 +35,9 @@
   min-height: 44px;
   color: var(--color-text-strong);
 }
+.site-brand:active {
+  opacity: 0.6;
+}
 .brand-wordmark {
   flex-shrink: 0;
   width: 4em;

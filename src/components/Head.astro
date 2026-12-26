@@ -50,6 +50,7 @@ const toIsoString = (date: string | Date) =>
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <meta
   name="theme-color"
+  data-astro-transition-persist="theme-color"
   content={SITE_COLORS.light.bg}
   data-light={SITE_COLORS.light.bg}
   data-dark={SITE_COLORS.dark.bg}
@@ -159,6 +160,19 @@ const toIsoString = (date: string | Date) =>
   />
 ))}
 
+<script is:inline>
+  // Swap pages in one step. Native View Transitions replace the page with
+  // snapshots and made the sticky header flash on phones. Hide the API before
+  // the router module reads it so every navigation takes the plain swap path.
+  try {
+    Object.defineProperty(document, "startViewTransition", {
+      value: undefined,
+      configurable: true,
+    });
+  } catch {
+    // A hardened WebView may have made the property non-configurable.
+  }
+</script>
 <ClientRouter fallback="swap" />
 
 <script is:inline>

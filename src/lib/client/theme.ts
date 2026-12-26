@@ -35,7 +35,9 @@ function applyTheme(dark: boolean, target: Document = document) {
     'meta[name="theme-color"]',
   );
   const content = color?.dataset[dark ? "dark" : "light"];
-  if (color && content) color.content = content;
+  // Browsers repaint their address bar whenever this changes, so leave an
+  // equal value alone.
+  if (color && content && color.content !== content) color.content = content;
   if (target === document) syncGiscusTheme();
 }
 

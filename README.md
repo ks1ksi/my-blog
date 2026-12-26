@@ -31,7 +31,7 @@ cleanliness. Production verification requires that identity before checking
 public endpoints. See [quality and release checks](docs/quality-and-release.md)
 for coverage and limitations.
 
-Astro’s ClientRouter crossfades pages below a fixed header. It restores back/forward positions,
+Astro’s ClientRouter swaps pages in one step. It restores back/forward positions,
 with a reload safeguard that updates the current history entry when storage is
 unavailable. The shared header remains visible during swaps.
 

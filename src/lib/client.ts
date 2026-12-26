@@ -4,6 +4,11 @@ import { pendingHeaderPress, trackHeaderPress } from "./client/header-press";
 import { saveReloadPosition } from "./client/scroll-restoration";
 import { enhanceCodeBlocks, copyCode } from "./client/code-copy";
 import {
+  loadStoredPage,
+  registerPrefetch,
+  warmVisibleLinks,
+} from "./client/prefetch";
+import {
   prepareDisclosure,
   showNavigationProgress,
   smoothInPageLink,
@@ -157,7 +162,12 @@ export function registerGlobalUi() {
     showNavigationProgress(event.sourceElement, event.signal);
     const load = event.loader;
     event.loader = async () => {
-      await load();
+      const stored = event.formData
+        ? undefined
+        : await loadStoredPage(event.to);
+      if (event.signal.aborted) return;
+      if (stored) event.newDocument = stored;
+      else await load();
       if (!event.defaultPrevented && !event.signal.aborted) {
         await prepareNavigationFont(event.newDocument, event.signal);
         if (!event.signal.aborted) await pendingHeaderPress();
@@ -178,8 +188,10 @@ export function registerGlobalUi() {
     };
   });
   document.addEventListener("astro:page-load", initializePage);
+  document.addEventListener("astro:page-load", warmVisibleLinks);
   document.addEventListener("close", handleSearchClose, true);
   registerFontRecovery();
+  registerPrefetch();
   registerThemeControls();
   registerTocRail();
   initializePage();

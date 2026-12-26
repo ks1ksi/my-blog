@@ -1,5 +1,6 @@
-/* Motion explains a state change, then gets out of the way. Reduced motion
-   turns every transition and animation off here and in responsive.css. */
+/* Motion explains a state change, then gets out of the way. Page navigation
+   itself stays an instant swap (docs/header-stability-2026-10-13.md). Reduced
+   motion turns every transition and animation off in responsive.css. */
 :root {
   --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-hover: 140ms;
@@ -167,7 +168,7 @@
     background: var(--color-accent);
     transform-origin: left;
     pointer-events: none;
-    animation: navigation-progress 6s cubic-bezier(0.1, 0.7, 0.2, 1) 250ms both;
+    animation: navigation-progress 6s cubic-bezier(0.1, 0.7, 0.2, 1) 800ms both;
   }
 }
 @keyframes navigation-progress {
@@ -219,37 +220,5 @@
   }
   :is(.table-of-contents, .comments)[data-animate][open]::details-content {
     height: auto;
-  }
-}
-
-/* Pages crossfade as viewport-sized snapshots, so a scrolled list needs no
-   offset. The header is a separate, live layer that never fades: its old
-   snapshot is dropped and the new one is opaque from the first frame. */
-.site-header {
-  view-transition-name: site-header;
-}
-/* An open search dims the header, so both must stay in one snapshot. */
-html:has(dialog[open]) .site-header {
-  view-transition-name: none;
-}
-::view-transition {
-  pointer-events: none;
-}
-/* Equal, opposite fades keep unchanged pixels at a constant brightness. */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 160ms;
-  animation-timing-function: linear;
-}
-::view-transition-group(site-header),
-::view-transition-new(site-header) {
-  animation: none;
-}
-::view-transition-old(site-header) {
-  display: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root) {
-    display: none;
   }
 }

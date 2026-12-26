@@ -37,11 +37,9 @@
     font: inherit;
   }
   :where(a, button, summary, input) {
-    -webkit-tap-highlight-color: color-mix(
-      in srgb,
-      var(--color-accent) 14%,
-      transparent
-    );
+    /* Android draws this as a hard box over the header for 150ms. Every
+       control has its own pressed style instead. */
+    -webkit-tap-highlight-color: transparent;
   }
   :where(
     a,

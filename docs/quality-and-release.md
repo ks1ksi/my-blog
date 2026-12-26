@@ -53,9 +53,9 @@ mobile device emulation. The suite exercises the following behavior.
   A pixel comparison changes the accent in the same browser and checks that
   the hash changes while the letters keep their color in both themes.
 - One HTML request per tag activation on a delayed connection, with the
-  client router still active. Cloudflare Pages revalidates HTML, so automatic
-  link prefetching can download the same archive twice. Font preloads and
-  intent-based search loading remain independent.
+  client router still active. Prefetched pages are handed to the router from
+  memory (`src/lib/client/prefetch.ts`), because Cloudflare Pages revalidates
+  HTML and Astro's own prefetching could download the same archive twice.
 - Clipboard and deferred comment loading, including failure and retry
 - Code frames and keyboard focus while enhancement scripts are delayed
 - Responsive image height before and after decoding a rounded image candidate
