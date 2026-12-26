@@ -16,17 +16,17 @@ pick up the riverbank greens and stand apart from the gray dates. Their
 contrast ratio is 6.78:1 on white and 10.69:1 on the dark page. Article
 links retain their underline, including when visited.
 
-| Role | Light | Dark |
-| --- | --- | --- |
+| Role                   | Light     | Dark      |
+| ---------------------- | --------- | --------- |
 | Page and sticky header | `#ffffff` | `#111721` |
-| Raised panel | `#ffffff` | `#1b2330` |
-| Mark and dot | `#294d76` | `#99bce2` |
-| Text | `#333d4b` | `#d8e0ea` |
-| Heading | `#191f28` | `#f9fafb` |
-| Secondary text | `#5e6b7a` | `#b0b8c1` |
-| Links and focus | `#216561` | `#8ed5c7` |
-| Visited links | `#615c70` | `#c0b6ce` |
-| Link underlines | `#6c8c89` | `#669b94` |
+| Raised panel           | `#ffffff` | `#1b2330` |
+| Mark and dot           | `#294d76` | `#99bce2` |
+| Text                   | `#333d4b` | `#d8e0ea` |
+| Heading                | `#191f28` | `#f9fafb` |
+| Secondary text         | `#5e6b7a` | `#b0b8c1` |
+| Links and focus        | `#216561` | `#8ed5c7` |
+| Visited links          | `#615c70` | `#c0b6ce` |
+| Link underlines        | `#6c8c89` | `#669b94` |
 
 The first letter of `ks1ksi` is the brand mark. The header and Open Graph cards
 use the same vector lettering from `src/lib/brand.ts`. Both k stems share a
@@ -116,9 +116,10 @@ comment actions, text and interactive elements in both modes.
   keep their original behavior.
 - The header stays on an opaque background throughout a page swap. Body and
   link colors change together. Reduced-motion preferences disable transitions.
-- Page navigation stays an instant swap: two earlier fades flashed on the
-  owner's phone. Motion belongs inside a page and lives in
-  `src/styles/motion.css`. Animations start from a reader's action, never from
+- Pages crossfade in 160 ms with native View Transitions. The header is a
+  separate layer that never fades, and browsers without the API swap at once.
+  Two earlier versions flashed on the owner's phone, so check a real phone
+  after changing this. Motion lives in `src/styles/motion.css`. Other animations start from a reader's action, never from
   a page load, so Back does not replay them. The tapped row stays lit, and a
   progress line appears if the next page takes longer than 250 ms.
 - Image zoom moves the photo from its thumbnail and back. A second close

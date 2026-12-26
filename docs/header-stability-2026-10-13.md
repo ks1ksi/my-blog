@@ -61,3 +61,15 @@ fallback font briefly on a very slow connection, as before.
 A fade of `<main>` (Astro fallback animation) was shipped and reverted the
 same day: on the phone the old text visibly washed out to the background
 before the new page appeared. Navigation stays an instant one-step swap.
+
+## Native crossfade retried (2026-12-26)
+
+The owner asked to test transitions again after the Astro upgrade (7.3.5 to
+7.5.2). Two conditions differ from the versions that flashed. The header font
+no longer changes between pages, and Astro 7.4 restores scroll immediately and
+skips its transition when the browser supplies one, such as a back swipe.
+
+Old and new pages now overlap at equal, opposite opacity, unlike the fallback
+fade that emptied the page first. The header has its own snapshot with no
+animation and no old image. Emulation cannot rule out a flash on a physical
+phone. To return to the instant swap, revert this commit.

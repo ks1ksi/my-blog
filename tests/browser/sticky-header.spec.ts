@@ -12,7 +12,7 @@ declare global {
   interface Window {
     __headerFrames?: HeaderFrame[];
     __headerDone?: boolean;
-    __viewTransitions?: number;
+    __headerAnimations?: string[];
   }
 }
 
@@ -23,16 +23,6 @@ for (const colorScheme of ["light", "dark"] as const) {
     page,
   }) => {
     await page.emulateMedia({ colorScheme });
-    // Count snapshot transitions even if a browser exposes the API again.
-    await page.addInitScript(() => {
-      window.__viewTransitions = 0;
-      const start = Document.prototype.startViewTransition;
-      if (start)
-        Document.prototype.startViewTransition = function (...args) {
-          window.__viewTransitions!++;
-          return start.apply(this, args);
-        };
-    });
     await page.route("https://giscus.app/**", (route) => route.abort());
     // A slow page subset must not change the header while it downloads.
     await page.route("**/seungil-sans-*.woff2", async (route) => {
@@ -67,6 +57,7 @@ for (const colorScheme of ["light", "dark"] as const) {
           const frames: HeaderFrame[] = [];
           window.__headerFrames = frames;
           window.__headerDone = false;
+          window.__headerAnimations = [];
           let remaining = 20;
           const sample = () => {
             const element =
@@ -83,6 +74,12 @@ for (const colorScheme of ["light", "dark"] as const) {
                 "ks1ksi 글 태그",
               ),
             });
+            // The page may crossfade. No snapshot of the header may join in.
+            for (const { effect } of document.getAnimations()) {
+              const pseudo = (effect as KeyframeEffect).pseudoElement;
+              if (pseudo?.includes("(site-header)"))
+                window.__headerAnimations!.push(pseudo);
+            }
             if (--remaining) requestAnimationFrame(sample);
             else window.__headerDone = true;
           };
@@ -97,7 +94,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect
       .poll(() => page.evaluate(() => window.__headerDone))
       .toBe(true);
-    expect(await page.evaluate(() => window.__viewTransitions)).toBe(0);
+    expect(await page.evaluate(() => window.__headerAnimations)).toEqual([]);
     const frames = await page.evaluate(() => window.__headerFrames!);
     expect(frames).toHaveLength(20);
     for (const frame of frames) {
