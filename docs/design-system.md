@@ -16,15 +16,15 @@ illustration, code and the topic dots carry the color. Each topic keeps one
 dot color in lists, chips and search. Article links retain their underline,
 including when visited.
 
-| Role | Light | Dark |
-| --- | --- | --- |
+| Role                   | Light     | Dark      |
+| ---------------------- | --------- | --------- |
 | Page and sticky header | `#fcfcfd` | `#0c0c0e` |
-| Raised panel | `#ffffff` | `#18181c` |
-| Mark and dot | `#5650c8` | `#a9a4f7` |
-| Text | `#3c3d46` | `#cfd0d8` |
-| Heading | `#17171c` | `#f7f7f9` |
-| Secondary text | `#62636d` | `#9a9ba7` |
-| Links and focus | `#5650c8` | `#a9a4f7` |
+| Raised panel           | `#ffffff` | `#18181c` |
+| Mark and dot           | `#5650c8` | `#a9a4f7` |
+| Text                   | `#3c3d46` | `#cfd0d8` |
+| Heading                | `#17171c` | `#f7f7f9` |
+| Secondary text         | `#62636d` | `#9a9ba7` |
+| Links and focus        | `#5650c8` | `#a9a4f7` |
 
 The first letter of `ks1ksi` is the brand mark. The header and Open Graph cards
 use the same vector lettering from `src/lib/brand.ts`. Both k stems share a
@@ -49,7 +49,7 @@ comment actions, text and interactive elements in both modes.
   Latin characters, navigation, dialog text and client feedback from each
   page's remaining glyphs. A downloaded face is decoded before navigation
   when possible. A 600 ms deadline keeps navigation usable on slow links.
-- Regular, medium and bold weights are 400, 500 and 680. Article text uses
+- Regular, medium and bold weights are 400, 500 and 620. Article text uses
   17px at the default desktop size and 16px on narrow screens, with units
   relative to the reader's font setting.
 - Korean runs wrap at word boundaries. Deep lists limit indentation on
