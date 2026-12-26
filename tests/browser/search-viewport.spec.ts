@@ -1,8 +1,9 @@
+import { SEARCH_BUTTON } from "./controls";
 import { expect, test, type Page } from "@playwright/test";
 import { openWithLargeText } from "./large-text";
 
 async function openSearch(page: Page) {
-  await page.locator("#magnifying-glass").click();
+  await page.locator(SEARCH_BUTTON).click();
   const input = page.locator("#search input[type='text']");
   await expect(input).toBeFocused();
   await input.fill("OSTEP");
@@ -60,7 +61,7 @@ for (const viewport of [
     await expectScrollableResults(page);
     await page.locator("#search-close").click();
     await expect(page.locator("#search-dialog")).not.toBeVisible();
-    await expect(page.locator("#magnifying-glass")).toBeFocused();
+    await expect(page.locator(SEARCH_BUTTON)).toBeFocused();
   });
 }
 
@@ -96,7 +97,7 @@ test("search follows a resized/panned visual viewport and cleans up on navigatio
   await expect(page.locator("#search-dialog")).toHaveCSS("top", "176px");
   await expectControlsInside(page, 176, 444);
   await page.locator("#search-close").click();
-  await expect(page.locator("#magnifying-glass")).toBeFocused();
+  await expect(page.locator(SEARCH_BUTTON)).toBeFocused();
   await page.evaluate(() => {
     Object.assign(window.visualViewport!, { height: 844, offsetTop: 0 });
     window.visualViewport!.dispatchEvent(new Event("resize"));
@@ -120,7 +121,7 @@ test("search follows a resized/panned visual viewport and cleans up on navigatio
   await expect(page.locator("#search-dialog")).toHaveCSS("top", "76px");
   await expectControlsInside(page, 76, 324);
   await page.locator("#search-close").click();
-  await expect(page.locator("#magnifying-glass")).toBeFocused();
+  await expect(page.locator(SEARCH_BUTTON)).toBeFocused();
 });
 
 test("search has a constrained CSS fallback without VisualViewport", async ({
@@ -143,7 +144,7 @@ test("search has a constrained CSS fallback without VisualViewport", async ({
 test("desktop search stays anchored while results arrive", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await page.locator("#magnifying-glass").click();
+  await page.locator(SEARCH_BUTTON).click();
   const input = page.locator("#search input[type='text']");
   await expect(input).toBeFocused();
   const field = await input.boundingBox();
@@ -190,7 +191,7 @@ test("the search input stays usable at 200% text size with the keyboard open", a
   await expect(input).toHaveValue("");
   await expect(input).toBeFocused();
   await close.click();
-  await expect(page.locator("#magnifying-glass")).toBeFocused();
+  await expect(page.locator(SEARCH_BUTTON)).toBeFocused();
 });
 
 test("typing before the index is ready, keyboard traversal and pagination keep a single input", async ({

@@ -23,10 +23,10 @@ export const BLOG: Metadata = {
 };
 
 export const TOPICS = [
-  { NAME: "컴퓨터 과학", HREF: "/tags/cs/" },
-  { NAME: "알고리즘", HREF: "/tags/ps/" },
-  { NAME: "커리어", HREF: "/tags/job/" },
-  { NAME: "회고와 일상", HREF: "/tags/life/" },
+  { NAME: "컴퓨터 과학", HREF: "/tags/cs/", TOPIC: "cs" },
+  { NAME: "알고리즘", HREF: "/tags/ps/", TOPIC: "ps" },
+  { NAME: "커리어", HREF: "/tags/job/", TOPIC: "job" },
+  { NAME: "회고와 일상", HREF: "/tags/life/", TOPIC: "life" },
 ];
 
 export const SOCIALS: Socials = [

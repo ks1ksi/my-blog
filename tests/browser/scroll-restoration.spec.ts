@@ -66,8 +66,21 @@ for (const { reloadY, blocked } of [
     await waitForArchive(page);
     // Top refresh must stay exactly at top. Allow the observed small layout
     // anchoring adjustment for a mid-page refresh, never the old Back position.
+    // Without storage the opened year closes again and may shorten the page.
     await expect
-      .poll(() => page.evaluate((y) => Math.abs(window.scrollY - y), reloadY))
+      .poll(() =>
+        page.evaluate(
+          (y) =>
+            Math.abs(
+              window.scrollY -
+                Math.min(
+                  y,
+                  document.documentElement.scrollHeight - innerHeight,
+                ),
+            ),
+          reloadY,
+        ),
+      )
       .toBeLessThan(reloadY === 0 ? 1 : 64);
     const reloadedY = await page.evaluate(() => window.scrollY);
 
@@ -84,11 +97,12 @@ for (const { reloadY, blocked } of [
     await page.goBack();
     await expect(page).toHaveURL(/\/blog\/$/);
     await waitForArchive(page);
-    expect(
+    // The entry keeps the requested position even where the page was too short.
+    expect([reloadY, reloadedY]).toContain(
       await page.evaluate(
         () => (window as Window & { traversalY?: number }).traversalY,
       ),
-    ).toBe(reloadedY);
+    );
     await expect
       .poll(() => page.evaluate((y) => Math.abs(window.scrollY - y), reloadedY))
       .toBeLessThan(reloadedY === 0 ? 1 : 64);

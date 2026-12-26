@@ -11,22 +11,20 @@ of Seoul and the river shares its geometry with the social previews. The sky,
 lights and water change with the color scheme. The illustration renders
 inline without JavaScript. The homepage adds an optional train ride.
 
-The navy mark and the dot after the name echo the bridge. Teal links
-pick up the riverbank greens and stand apart from the gray dates. Their
-contrast ratio is 6.78:1 on white and 10.69:1 on the dark page. Article
-links retain their underline, including when visited.
+The page is a neutral near-white or near-black with one indigo accent, so the
+illustration, code and the topic dots carry the color. Each topic keeps one
+dot color in lists, chips and search. Article links retain their underline,
+including when visited.
 
 | Role | Light | Dark |
 | --- | --- | --- |
-| Page and sticky header | `#ffffff` | `#111721` |
-| Raised panel | `#ffffff` | `#1b2330` |
-| Mark and dot | `#294d76` | `#99bce2` |
-| Text | `#333d4b` | `#d8e0ea` |
-| Heading | `#191f28` | `#f9fafb` |
-| Secondary text | `#5e6b7a` | `#b0b8c1` |
-| Links and focus | `#216561` | `#8ed5c7` |
-| Visited links | `#615c70` | `#c0b6ce` |
-| Link underlines | `#6c8c89` | `#669b94` |
+| Page and sticky header | `#fcfcfd` | `#0c0c0e` |
+| Raised panel | `#ffffff` | `#18181c` |
+| Mark and dot | `#5650c8` | `#a9a4f7` |
+| Text | `#3c3d46` | `#cfd0d8` |
+| Heading | `#17171c` | `#f7f7f9` |
+| Secondary text | `#62636d` | `#9a9ba7` |
+| Links and focus | `#5650c8` | `#a9a4f7` |
 
 The first letter of `ks1ksi` is the brand mark. The header and Open Graph cards
 use the same vector lettering from `src/lib/brand.ts`. Both k stems share a
@@ -36,7 +34,7 @@ accessible name.
 
 The SVG tab icon follows the browser theme. Its ICO fallback includes 16, 32
 and 48px images with transparent corners. Home screen icons reverse the same
-mark onto navy. The maskable variant leaves extra room for a circular crop.
+mark onto the brand color. The maskable variant leaves extra room for a circular crop.
 The icon and share image URLs include a revision derived from the artwork.
 The original paths still work for clients that request them directly.
 
@@ -62,10 +60,13 @@ comment actions, text and interactive elements in both modes.
 - The page container spans up to 64rem. The article container spans up to
   52rem including gutters. Keep its breakpoints in sync with the image
   `sizes` attribute in `src/lib/markdown.ts`.
-- Wide lists pair dates and tags with the title and summary. Narrow lists
-  stack metadata above each title. Lists and the home illustration use two
-  columns when the available width reaches 45rem, including at larger text
-  sizes. The title link covers the row, with separate tag links.
+- Lists read like an inbox: a topic dot, the title, the date and one line of
+  description. From 45rem of available width everything shares one line with
+  the tags. The title link covers the row, with separate tag links.
+- Below 768px a bottom bar holds the tabs and search within thumb reach. In an
+  article it shows Back, the current section and the reading progress, and
+  opens the outline as a sheet that drags shut. The article title moves into
+  the header once it scrolls away. The bar is solid, not blurred.
 - `TagName` puts the literal hash in its own span. CSS `::first-letter` can
   include both a leading punctuation mark and the next letter. Keep the tag
   link as tall as its grid cell when a neighboring name wraps.
@@ -89,7 +90,8 @@ comment actions, text and interactive elements in both modes.
 - Archive years and article outlines use native details/summary controls.
   Empty storage leaves the latest two years expanded. The outline is based on
   heading depth and handles skipped levels. Only the vertical stroke of the
-  year marker animates. A clicked year fades in, and an open year keeps its
+  year marker animates. A clicked year
+  unfolds and folds only as far as the screen shows, and an open year keeps its
   heading below the header on screens at least 600px tall. Closing it there
   keeps the heading under the pointer.
 - Wide screens (84rem) show the outline beside the article instead of the
@@ -116,11 +118,13 @@ comment actions, text and interactive elements in both modes.
   keep their original behavior.
 - The header stays on an opaque background throughout a page swap. Body and
   link colors change together. Reduced-motion preferences disable transitions.
-- Page navigation stays an instant swap: two earlier fades flashed on the
-  owner's phone. Motion belongs inside a page and lives in
-  `src/styles/motion.css`. Animations start from a reader's action, never from
-  a page load, so Back does not replay them. The tapped row stays lit, and a
-  progress line appears if the next page takes longer than 250 ms.
+- Page navigation stays an instant swap: three earlier transitions flashed on
+  the owner's phone (`docs/header-stability-2026-10-13.md`). On phones the new
+  page's content alone settles 2rem from the side it lives on, readable from
+  its first frame. The header and the bottom bar never take part.
+- Other motion lives in `src/styles/motion.css` and starts from a reader's
+  action. The tapped row stays lit, and a progress line appears if the next
+  page takes longer than 800 ms. Pressed styles replace the tap highlight.
 - Image zoom moves the photo from its thumbnail and back. A second close
   request finishes the motion at once.
 

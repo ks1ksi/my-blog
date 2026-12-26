@@ -1,0 +1,89 @@
+---
+import type { MarkdownHeading } from "astro";
+
+type Props = { article?: boolean; headings?: MarkdownHeading[] };
+const { article = false, headings = [] } = Astro.props;
+const path = Astro.url.pathname;
+const tabs = [
+  { label: "홈", href: "/", icon: "M4 11.2 12 4l8 7.2V20h-5.5v-5h-5v5H4z" },
+  {
+    label: "글",
+    href: "/blog/",
+    icon: "M5 6h14M5 12h14M5 18h9",
+  },
+  {
+    label: "태그",
+    href: "/tags/",
+    icon: "M9.5 4 7.5 20M16.5 4l-2 16M4.5 9h15.5M4 15h15.5",
+  },
+];
+const isCurrent = (href: string) =>
+  href === "/" ? path === "/" : path.startsWith(href);
+---
+
+<div class="dock">
+  <nav
+    class="dock-bar"
+    aria-label={article ? "글 메뉴" : "하단 메뉴"}
+    data-article={article ? "" : undefined}
+  >
+    {article ? (
+      <>
+        <a class="dock-back" href="/blog/" aria-label="모든 글로 돌아가기">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m14.5 5.5-6.5 6.5 6.5 6.5" />
+          </svg>
+        </a>
+        {headings.length > 1 ? (
+          <button
+            type="button"
+            class="dock-section"
+            data-sheet-open="toc-sheet"
+            aria-haspopup="dialog"
+            aria-label="목차 열기"
+          >
+            <span class="dock-progress" aria-hidden="true" />
+            <span class="dock-label" aria-hidden="true">
+              목차
+            </span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m7 14 5-5 5 5" />
+            </svg>
+          </button>
+        ) : (
+          <a class="dock-section" href="#top">
+            <span class="dock-progress" aria-hidden="true" />
+            <span class="dock-label">맨 위로</span>
+          </a>
+        )}
+      </>
+    ) : (
+      tabs.map(({ label, href, icon }) => (
+        <a
+          class="dock-tab"
+          href={href}
+          aria-current={isCurrent(href) ? "page" : undefined}
+        >
+          {isCurrent(href) && <span class="dock-indicator" />}
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={icon} />
+          </svg>
+          <span>{label}</span>
+        </a>
+      ))
+    )}
+  </nav>
+  <button
+    type="button"
+    class="dock-search"
+    data-search-open
+    aria-label="검색"
+    aria-haspopup="dialog"
+    aria-controls="search-dialog"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="10.8" cy="10.8" r="6.3"></circle>
+      <path d="m15.6 15.6 4.4 4.4"></path>
+    </svg>
+  </button>
+</div>

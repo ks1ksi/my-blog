@@ -1,31 +1,39 @@
 ---
 import type { CollectionEntry } from "astro:content";
-import { cardSummary } from "@lib/utils";
+import { cardSummary, postTopic } from "@lib/utils";
 import { formatShortDate } from "@lib/dates";
-type Props = { entry: CollectionEntry<"blog">; heading?: "h2" | "h3" };
-const { entry, heading: Heading = "h2" } = Astro.props;
+type Props = {
+  entry: CollectionEntry<"blog">;
+  heading?: "h2" | "h3";
+  hideYear?: boolean;
+};
+const { entry, heading: Heading = "h2", hideYear = false } = Astro.props;
 const tags = entry.data.tags ?? [];
+const date = formatShortDate(entry.data.date);
 ---
 
-<article class="post-card">
+<article class="post-card" data-topic={postTopic(tags)}>
+  <span class="post-dot" aria-hidden="true"></span>
   <Heading class="post-card-title">
     <a class="post-link" href={`/${entry.collection}/${entry.id}/`}>
       {entry.data.title}
     </a>
   </Heading>
-  <div class="post-card-meta">
-    <time datetime={entry.data.date.toISOString()}>
-      {formatShortDate(entry.data.date)}
-    </time>
-    {tags.map((tag) => (
-      <a href={`/tags/${tag}/`} class="post-tag">
-        #{tag}
-      </a>
-    ))}
-  </div>
+  <time class="post-card-date" datetime={entry.data.date.toISOString()}>
+    {hideYear ? date.slice(5) : date.slice(2)}
+  </time>
   {entry.data.description && (
     <p class="post-card-description">
       {cardSummary(entry.data.description, entry.data.title)}
     </p>
+  )}
+  {tags.length > 0 && (
+    <div class="post-card-tags">
+      {tags.slice(0, 3).map((tag) => (
+        <a href={`/tags/${tag}/`} class="post-tag">
+          #{tag}
+        </a>
+      ))}
+    </div>
   )}
 </article>

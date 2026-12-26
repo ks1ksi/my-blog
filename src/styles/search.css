@@ -42,9 +42,11 @@ dialog[data-fallback-modal] {
 #search-dialog[open]::backdrop {
   animation: fade-in var(--motion-enter) ease-out;
 }
-/* Closing hides the panel at once and lets only the dimmed page fade back. */
+/* The panel leaves faster than it arrives, together with the dimming. */
 #search-dialog {
   transition:
+    opacity 100ms ease-out,
+    transform var(--motion-hover) ease-out,
     display var(--motion-hover) allow-discrete,
     overlay var(--motion-hover) allow-discrete;
   &::backdrop {
@@ -55,6 +57,7 @@ dialog[data-fallback-modal] {
   }
   &:not([open]) {
     opacity: 0;
+    transform: translateY(-4px) scale(0.985);
     pointer-events: none;
     &::backdrop {
       opacity: 0;
@@ -64,6 +67,10 @@ dialog[data-fallback-modal] {
 #search-dialog[open],
 #search {
   display: flex;
+}
+/* The layout also holds while the closing panel is no longer [open]. */
+#search-dialog,
+#search {
   flex-direction: column;
   min-height: 0;
 }
@@ -205,6 +212,7 @@ dialog[data-fallback-modal] {
 .search-shortcuts a {
   display: flex;
   align-items: center;
+  gap: 0.625rem;
   min-height: 44px;
 }
 .search-shortcuts a,

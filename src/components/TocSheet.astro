@@ -1,0 +1,28 @@
+---
+import type { MarkdownHeading } from "astro";
+import { flattenToc } from "@lib/table-of-contents";
+
+type Props = { headings: MarkdownHeading[] };
+const items = flattenToc(Astro.props.headings);
+---
+
+<dialog id="toc-sheet" class="sheet" aria-label="목차" data-pagefind-ignore>
+  <div class="sheet-grip">
+    <span>목차</span>
+    <a href="#top" tabindex="0">
+      맨 위로
+    </a>
+    <button type="button" data-sheet-close aria-label="목차 닫기">
+      닫기
+    </button>
+  </div>
+  <ul class="sheet-list">
+    {items.map(({ slug, text, nested }) => (
+      <li>
+        <a href={`#${slug}`} data-nested={nested ? "" : undefined} tabindex="0">
+          {text}
+        </a>
+      </li>
+    ))}
+  </ul>
+</dialog>

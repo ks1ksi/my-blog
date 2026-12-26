@@ -53,7 +53,7 @@ const postCount = postsByYear.reduce(
             <ul class="post-list">
               {posts.map((post) => (
                 <li>
-                  <ArrowCard entry={post} heading="h3" />
+                  <ArrowCard entry={post} heading="h3" hideYear />
                 </li>
               ))}
             </ul>

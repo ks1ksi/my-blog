@@ -114,13 +114,15 @@ test("navigation moves only the arrow, and post tags have independent touch targ
   const arrow = link.locator(".nav-arrow");
   const before = await link.boundingBox();
   if (hasTouch) {
-    const tag = page.locator(".post-tag").first();
+    // Rows leave tags out on phones. Articles keep them.
+    await page.goto("/blog/ostep-33-event-based-concurrency/");
+    const tag = page.locator(".post-tag:visible").first();
     const { width, height } = (await tag.boundingBox())!;
     expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
     const target = await tag.getAttribute("href");
     await tag.tap();
     await expect(page).toHaveURL((url) => url.pathname === target);
-    await page.goBack();
+    await page.goto("/");
     await expect(arrow).toHaveCSS("transition-duration", "0s");
     await expect(arrow).toHaveCSS("transform", "none");
   } else {
@@ -152,7 +154,7 @@ test("both k stems align without fonts and the compact header keeps its home lin
   await expect(letters).toBeHidden();
   await expect(mark).toBeVisible();
   const icon = (await mark.boundingBox())!;
-  const nav = (await page.locator(".primary-nav").boundingBox())!;
+  const nav = (await page.locator(".theme-control").boundingBox())!;
   expect(icon.width).toBeGreaterThan(20);
   expect(icon.x + icon.width).toBeLessThan(nav.x);
   await home.click();

@@ -1,7 +1,7 @@
-import { prefersReducedMotion } from "./motion";
+import { EASE, prefersReducedMotion } from "./motion";
 import { cycleDialogFocus, showReaderModal, closeReaderModal } from "./dialog";
 
-const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const LOADING_NOTICE_DELAY = 400;
 
 export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
   const article = root
@@ -125,7 +125,7 @@ export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
     original.href = source.src;
     template.after(original);
     caption.textContent = source.alt;
-    feedback.textContent = "원본을 불러오는 중…";
+    feedback.textContent = "";
     const photo = new Image();
     fullImage = photo;
     photo.alt = source.alt;
@@ -160,6 +160,11 @@ export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
       }
     }
     animateOpen();
+    // A cached photo is ready within a frame, so mention only a real wait.
+    window.setTimeout(() => {
+      if (photo === fullImage && !photo.complete)
+        feedback.textContent = "원본을 불러오는 중…";
+    }, LOADING_NOTICE_DELAY);
     photo.onload = async () => {
       // Decode before replacing the preview so the photo never blinks.
       await photo.decode?.().catch(() => {});

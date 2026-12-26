@@ -9,6 +9,7 @@ import { getVisibleUpdate } from "@lib/dates";
 import BackToPrevious from "@components/BackToPrevious.astro";
 import PostNavigation from "@components/PostNavigation.astro";
 import TableOfContents from "@components/TableOfContents.astro";
+import TocSheet from "@components/TocSheet.astro";
 import TableOfContentsRail from "@components/TableOfContentsRail.astro";
 import ImageViewer from "@components/ImageViewer.astro";
 import Giscus from "@components/Giscus.astro";
@@ -82,11 +83,12 @@ const jsonLd = [
   modifiedTime={modifiedDate}
   tags={post.data.tags}
   jsonLd={jsonLd}
+  headings={headings}
   hasMath={remarkPluginFrontmatter.hasMath === true}
   earlyMath={remarkPluginFrontmatter.earlyMath === true}
 >
   <Container size="article">
-    <div>
+    <div class="article-back">
       <BackToPrevious href="/blog/">모든 글</BackToPrevious>
     </div>
     <div class="article-heading">
@@ -133,6 +135,7 @@ const jsonLd = [
     <div class="article-body">
       {headings.length > 0 && <TableOfContents headings={headings} />}
       {headings.length > 1 && <TableOfContentsRail headings={headings} />}
+      {headings.length > 1 && <TocSheet headings={headings} />}
       <article data-pagefind-body>
         <Content />
       </article>

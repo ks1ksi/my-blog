@@ -174,7 +174,12 @@ export function swapWithSearch(next: Document, swap: () => void) {
 
   if (getSearchDialog() !== dialog) return;
   if (!searchTrigger?.isConnected)
-    searchTrigger = document.getElementById("magnifying-glass");
+    searchTrigger =
+      [
+        ...document.querySelectorAll<HTMLElement>(
+          "#magnifying-glass, [data-search-open]",
+        ),
+      ].find((node) => node.getClientRects().length) ?? null;
   // Routers fall back to detaching persisted elements in browsers without
   // moveBefore. A reattached dialog can stay open outside the top layer.
   if (dialog.hasAttribute("data-fallback-modal")) {
@@ -209,7 +214,7 @@ export function handleSearchClose(event: Event) {
 export function handleSearchPreloadIntent(event: Event) {
   if (
     event.target instanceof Element &&
-    event.target.closest("#magnifying-glass")
+    event.target.closest("#magnifying-glass, [data-search-open]")
   ) {
     // Speculative loading must never leak an unhandled rejection. A real open
     // retries failed imports/styles and presents an actionable error if needed.

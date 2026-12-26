@@ -1,3 +1,4 @@
+import { ARCHIVE_LINK, SEARCH_BUTTON } from "./controls";
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { SITE_COLORS } from "../../src/lib/brand";
@@ -9,7 +10,7 @@ const LONG_LINK = "/blog/백준-11689번-gcdn-k--1/";
 const INLINE_CODE = "/blog/백준-13504번-xor-합/";
 const FORMULA = "/blog/백준-13489번-vještica/";
 const NESTED_LIST = "/blog/2024-lg-cns-채용연계형-인턴-지원-및-합격-후기/";
-const DARK_BACKGROUND = "rgb(17, 23, 33)";
+const DARK_BACKGROUND = "rgb(12, 12, 14)";
 
 test("adding copy controls keeps the original code block and reader focus", async ({
   page,
@@ -109,7 +110,7 @@ test("a full-resolution image opens by keyboard, zooms and returns focus without
   await expect(dialog).toHaveCSS("background-color", DARK_BACKGROUND);
   await expect(dialog.locator("[data-close]")).toHaveCSS(
     "color",
-    "rgb(249, 250, 251)",
+    "rgb(247, 247, 249)",
   );
   await expect(dialog.locator("[data-close]")).toBeFocused();
   await expect(dialog.locator("a")).toHaveAttribute("href", original);
@@ -291,7 +292,7 @@ test("narrow screens reflow long URLs, inline code, menus and articles with larg
         await document.fonts.ready;
         await new Promise(requestAnimationFrame);
         const nodes = document.querySelectorAll(
-          "html, .header-inner, main, article, article p, main h1, .hero, .post-card",
+          "html, .header-inner, main, article, article p:not(.post-card-description), main h1, .hero-bio, .post-card",
         );
         return [...nodes]
           .filter((node) => node.scrollWidth > node.clientWidth + 2)
@@ -381,7 +382,7 @@ test("theme and browser tint stay in sync across tabs, navigation and system cha
   await Promise.all([peer.goto("/blog/"), page.goto("/")]);
   for (const [from, to, mode, background] of [
     [peer, page, "dark", DARK_BACKGROUND],
-    [page, peer, "light", "rgb(255, 255, 255)"],
+    [page, peer, "light", "rgb(252, 252, 253)"],
   ] as const) {
     await from.locator("#theme-toggle").click();
     await from.locator(`[data-theme-value="${mode}"]`).click();
@@ -408,7 +409,7 @@ test("theme and browser tint stay in sync across tabs, navigation and system cha
     "content",
     SITE_COLORS.dark.bg,
   );
-  await page.locator(".primary-nav a").first().click();
+  await page.locator(ARCHIVE_LINK).click();
   await expect(page).toHaveURL(/\/blog\/$/);
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
     "content",
@@ -428,7 +429,7 @@ test("an embedded browser without showModal can search and enlarge images", asyn
     });
   });
   await page.goto(PHOTO);
-  const button = page.locator("#magnifying-glass");
+  const button = page.locator(SEARCH_BUTTON);
   const search = page.locator("#search-dialog");
   await button.click();
   await expect(search).toHaveAttribute("aria-modal", "true");
@@ -477,14 +478,16 @@ test("reading links, images and native disclosures work with JavaScript disabled
   try {
     const page = await context.newPage();
     await page.goto("/");
-    await expect(page.locator("#magnifying-glass")).toBeHidden();
+    await expect(
+      page.locator("#magnifying-glass, .dock-search").first(),
+    ).toBeHidden();
     await expect(page.locator("#theme-toggle")).toBeHidden();
     await page.locator(".post-link").first().click();
     await expect(page.locator("article[data-pagefind-body]")).toBeVisible();
     await expect(page.locator("article img").first()).toBeVisible();
     await page.locator(".table-of-contents summary").click();
     await expect(page.locator(".table-of-contents nav")).toBeVisible();
-    await page.locator(".primary-nav a").first().click();
+    await page.locator(ARCHIVE_LINK).click();
     await expect(page.locator("h1")).toHaveText("모든 글");
     await page.waitForLoadState("load");
     const last = page.locator(".year-section").last();

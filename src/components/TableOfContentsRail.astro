@@ -1,13 +1,9 @@
 ---
 import type { MarkdownHeading } from "astro";
-import { buildToc } from "@lib/table-of-contents";
+import { flattenToc } from "@lib/table-of-contents";
 
 type Props = { headings: MarkdownHeading[] };
-// Two levels fit beside the article. The disclosure keeps the full outline.
-const items = buildToc(Astro.props.headings).flatMap((heading) => [
-  { ...heading, nested: false },
-  ...heading.subheadings.map((child) => ({ ...child, nested: true })),
-]);
+const items = flattenToc(Astro.props.headings);
 ---
 
 <aside class="toc-rail" data-pagefind-ignore>

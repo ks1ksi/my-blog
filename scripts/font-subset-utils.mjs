@@ -146,7 +146,7 @@ export function documentCharacters(document) {
       if (classes.includes("katex")) return;
       if (
         classes.some((c) =>
-          ["site-header", "site-footer", "skip-link"].includes(c),
+          ["site-header", "site-footer", "skip-link", "dock"].includes(c),
         ) ||
         attrs.id === "search-dialog"
       )

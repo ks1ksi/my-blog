@@ -1,3 +1,4 @@
+import { ARCHIVE_LINK, openOutline, SEARCH_BUTTON } from "./controls";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -5,7 +6,7 @@ const ARTICLE = "/blog/ostep-33-event-based-concurrency/";
 const SEARCH_STYLES = /\/_astro\/search-fonts\.[^/]+\.css(?:\?.*)?$/;
 
 async function openSearch(page: Page, query?: string) {
-  await page.locator("#magnifying-glass").click();
+  await page.locator(SEARCH_BUTTON).click();
   await expect(page.locator("#search-dialog")).toBeVisible();
   const input = page.locator("#search input[type='text']");
   await expect(input).toBeFocused();
@@ -55,7 +56,7 @@ test("keyboard skip link and modal focus remain usable", async ({ page }) => {
   await expect(page.locator(".skip-link")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("#content")).toBeFocused();
-  await page.locator("#magnifying-glass").focus();
+  await page.locator(SEARCH_BUTTON).focus();
   await page.keyboard.press("Enter");
   const input = page.locator("#search input[type='text']");
   await expect(input).toBeFocused();
@@ -65,7 +66,7 @@ test("keyboard skip link and modal focus remain usable", async ({ page }) => {
       .evaluate((node) => node.matches(":modal")),
   ).toBe(true);
   // Native modal inertness must prevent even programmatic background focus.
-  await page.locator("#magnifying-glass").evaluate((node) => node.focus());
+  await page.locator(SEARCH_BUTTON).evaluate((node) => node.focus());
   await expect(input).toBeFocused();
   for (const key of ["Tab", "Shift+Tab"]) {
     for (let index = 0; index < 8; index += 1) {
@@ -103,7 +104,7 @@ test("keyboard skip link and modal focus remain usable", async ({ page }) => {
   }
   await page.keyboard.press("Escape");
   await expect(page.locator("#search-dialog")).not.toBeVisible();
-  await expect(page.locator("#magnifying-glass")).toBeFocused();
+  await expect(page.locator(SEARCH_BUTTON)).toBeFocused();
   await page.locator(".site-brand").focus();
   await page.keyboard.press("/");
   await expect(input).toBeFocused();
@@ -153,7 +154,9 @@ test("a WebView dropping focus on the opening frame does not lose the next keyst
 }) => {
   await page.goto("/blog/");
   await page.evaluate(() => {
-    document.querySelector<HTMLButtonElement>("#magnifying-glass")!.click();
+    [...document.querySelectorAll<HTMLElement>("[data-search-open]")]
+      .find((button) => button.checkVisibility())!
+      .click();
     document.querySelector<HTMLInputElement>("#search input")!.blur();
   });
   const input = page.locator("#search input");
@@ -162,7 +165,7 @@ test("a WebView dropping focus on the opening frame does not lose the next keyst
   await expect(input).toHaveValue("OSTEP");
   await expect(page.locator(".search-result").first()).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.locator("#magnifying-glass")).toBeFocused();
+  await expect(page.locator(SEARCH_BUTTON)).toBeFocused();
 });
 
 test("a search opened during a slow page change stays modal and keeps its query", async ({
@@ -183,7 +186,7 @@ test("a search opened during a slow page change stays modal and keeps its query"
     await route.continue();
   });
   const loading = page.waitForRequest("**/blog/");
-  await page.locator('.primary-nav a[href="/blog/"]').click();
+  await page.locator(ARCHIVE_LINK).click();
   await loading;
   try {
     await openSearch(page, "운영체제");
@@ -199,7 +202,7 @@ test("a search opened during a slow page change stays modal and keeps its query"
   await input.fill("OSTEP");
   await expect(page.locator(".search-result").first()).toContainText("OSTEP");
   await page.keyboard.press("Escape");
-  await expect(page.locator("#magnifying-glass")).toBeFocused();
+  await expect(page.locator(SEARCH_BUTTON)).toBeFocused();
 });
 
 test("loads fallback glyphs only when search introduces text outside the page subset", async ({
@@ -244,7 +247,7 @@ test("failed search stylesheet exposes a retry and recovers", async ({
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
-  await page.locator("#magnifying-glass").click();
+  await page.locator(SEARCH_BUTTON).click();
   await expect(page.locator("#search-retry")).toBeVisible();
   expect(failedRequests).toBeGreaterThan(0);
   blocked = false;
@@ -271,17 +274,17 @@ test("closing search while loading does not reopen it or steal focus", async ({
     await route.continue();
   });
   await page.goto("/");
-  await page.locator("#magnifying-glass").click();
+  await page.locator(SEARCH_BUTTON).click();
   await expect.poll(() => requested).toBe(true);
   await page.keyboard.press("Escape");
   release();
   await assertSearchStyles(page);
   await expect(page.locator("#search-dialog")).not.toBeVisible();
-  await expect(page.locator("#magnifying-glass")).toBeFocused();
+  await expect(page.locator(SEARCH_BUTTON)).toBeFocused();
   await openSearch(page, "OSTEP");
   await page.locator("#search-close").click();
   await expect(page.locator("#search-dialog")).not.toBeVisible();
-  await expect(page.locator("#magnifying-glass")).toBeFocused();
+  await expect(page.locator(SEARCH_BUTTON)).toBeFocused();
 });
 
 test("search engine failure offers an explicit reload recovery", async ({
@@ -294,7 +297,7 @@ test("search engine failure offers an explicit reload recovery", async ({
     blocked ? route.abort("failed") : route.continue(),
   );
   await page.goto("/");
-  await page.locator("#magnifying-glass").click();
+  await page.locator(SEARCH_BUTTON).click();
   await expect(page.locator("#search-reload")).toBeVisible();
   blocked = false;
   await Promise.all([
@@ -321,7 +324,7 @@ test("search metadata failure reaches an error state and reload recovery", async
     return route.continue();
   });
   await page.goto("/");
-  await page.locator("#magnifying-glass").click();
+  await page.locator(SEARCH_BUTTON).click();
   await expect(page.locator('#search-load-status[role="alert"]')).toBeVisible({
     timeout: 25_000,
   });
@@ -383,7 +386,7 @@ test("theme selection persists across Astro navigation and a reload", async ({
   await page.locator('[data-theme-value="dark"]').click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await expect(page.locator("#theme-toggle")).toBeFocused();
-  await page.locator('.primary-nav a[href="/blog/"]').click();
+  await page.locator(ARCHIVE_LINK).click();
   await expect(page).toHaveURL(/\/blog\/$/);
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.reload();
@@ -419,12 +422,10 @@ test("blocked storage does not break theme, disclosures, or search", async ({
   await page.locator("#theme-toggle").click();
   await page.locator('[data-theme-value="dark"]').click();
   await expect(page.locator("html")).toHaveClass(/dark/);
-  await page.locator("[data-table-of-contents] > summary").click();
-  await expect(page.locator("[data-table-of-contents]")).toHaveAttribute(
-    "open",
-    "",
-  );
-  await page.locator('.primary-nav a[href="/blog/"]').click();
+  const outline = await openOutline(page);
+  await expect(outline).toHaveAttribute("open", "");
+  await page.keyboard.press("Escape");
+  await page.locator(ARCHIVE_LINK).click();
   await expect(page).toHaveURL(/\/blog\/$/);
   await expect(page.locator("html")).toHaveClass(/dark/);
   const lastYear = page.locator("[data-year-details]").last();
@@ -440,8 +441,8 @@ test("article anchors, native history, and back-to-top work", async ({
   page,
 }) => {
   await page.goto(ARTICLE);
-  await page.locator("[data-table-of-contents] > summary").click();
-  const anchor = page.locator('[data-table-of-contents] a[href^="#"]').nth(3);
+  const outline = await openOutline(page);
+  const anchor = outline.locator('a[href^="#"]').nth(3);
   const hash = (await anchor.getAttribute("href"))!;
   const id = decodeURIComponent(hash.slice(1));
   await anchor.click();
@@ -469,7 +470,9 @@ test("article anchors, native history, and back-to-top work", async ({
   await expect(page).toHaveURL(
     (url) => decodeURIComponent(url.hash.slice(1)) === id,
   );
-  await page.locator('a[href="#top"]').click();
+  if (await page.locator("button.dock-section").isVisible())
+    await openOutline(page);
+  await page.locator('a[href="#top"]:visible').click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(2);
 });
 
@@ -580,11 +583,11 @@ test("dark article, theme picker, and populated search pass automated accessibil
   for (const text of await page
     .locator("article li > p, .post-navigation a > span:not(.eyebrow)")
     .all()) {
-    await expect(text).toHaveCSS("color", "rgb(216, 224, 234)");
+    await expect(text).toHaveCSS("color", "rgb(207, 208, 216)");
   }
   await expect(page.locator(".footer-inner > p")).toHaveCSS(
     "color",
-    "rgb(176, 184, 193)",
+    "rgb(154, 155, 167)",
   );
   await audit(page, testInfo, "dark-article");
   await page.locator("#theme-toggle").click();

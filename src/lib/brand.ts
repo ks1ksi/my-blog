@@ -29,16 +29,16 @@ export const LETTERS = [
 // theme-contrast.test.ts checks these values against the site tokens.
 export const SITE_COLORS = {
   light: {
-    bg: "#ffffff",
-    brand: "#294d76",
-    heading: "#191f28",
-    muted: "#5e6b7a",
+    bg: "#fcfcfd",
+    brand: "#5650c8",
+    heading: "#17171c",
+    muted: "#62636d",
   },
   dark: {
-    bg: "#111721",
-    brand: "#99bce2",
-    heading: "#f9fafb",
-    muted: "#b0b8c1",
+    bg: "#0c0c0e",
+    brand: "#a9a4f7",
+    heading: "#f7f7f9",
+    muted: "#9a9ba7",
   },
 } as const;
 

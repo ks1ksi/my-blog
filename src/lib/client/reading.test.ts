@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { activeIndex } from "./toc-rail";
+import { activeIndex } from "./reading";
 
 it("follows the last heading above the reading line", () => {
   expect(activeIndex([200, 600, 900], 100)).toBe(0);

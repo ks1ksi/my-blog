@@ -16,3 +16,11 @@ export function buildToc(headings: readonly MarkdownHeading[]) {
   }
   return roots;
 }
+
+/** Two levels for compact outlines beside or below the article. */
+export function flattenToc(headings: readonly MarkdownHeading[]) {
+  return buildToc(headings).flatMap((heading) => [
+    { ...heading, nested: false },
+    ...heading.subheadings.map((child) => ({ ...child, nested: true })),
+  ]);
+}

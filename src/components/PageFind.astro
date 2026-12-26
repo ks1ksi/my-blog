@@ -76,9 +76,10 @@ import { TOPICS } from "@consts";
                 모든 태그
               </a>
             </li>
-            {TOPICS.map(({ NAME, HREF }) => (
+            {TOPICS.map(({ NAME, HREF, TOPIC }) => (
               <li>
-                <a href={HREF} tabindex="0">
+                <a href={HREF} tabindex="0" data-topic={TOPIC}>
+                  <span class="topic-dot" aria-hidden="true" />
                   {NAME}
                 </a>
               </li>

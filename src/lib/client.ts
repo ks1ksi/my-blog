@@ -10,10 +10,13 @@ import {
 } from "./client/prefetch";
 import {
   prepareDisclosure,
+  classifyNavigation,
   showNavigationProgress,
   smoothInPageLink,
 } from "./client/motion";
-import { initTocRail, registerTocRail } from "./client/toc-rail";
+import { trackDockIndicator } from "./client/dock";
+import { initReading, registerReading } from "./client/reading";
+import { handleSheetClick, registerSheets } from "./client/sheet";
 import {
   prepareNavigationFont,
   commitNavigationFont,
@@ -58,11 +61,13 @@ function initializePage() {
   restoreTableOfContentsState();
   initBlogIndexState();
   enhanceCodeBlocks();
-  initTocRail();
+  initReading();
 }
 
 function handleDocumentClick(event: MouseEvent) {
   if (!(event.target instanceof Element)) return;
+
+  if (handleSheetClick(event, event.target)) return;
 
   const themeButton =
     event.target.closest<HTMLButtonElement>("[data-theme-value]");
@@ -79,7 +84,7 @@ function handleDocumentClick(event: MouseEvent) {
   }
 
   const searchButton = event.target.closest<HTMLButtonElement>(
-    "#magnifying-glass, #search-retry",
+    "#magnifying-glass, [data-search-open], #search-retry",
   );
   if (searchButton) {
     event.preventDefault();
@@ -141,12 +146,20 @@ function handleDocumentKeydown(event: KeyboardEvent) {
   void openSearch();
 }
 
+let navigation = "across";
+let browserAnimated = false;
+
 export function registerGlobalUi() {
   window.__ks1ksiBlogUi ??= { registered: false };
   if (window.__ks1ksiBlogUi.registered) return;
   window.__ks1ksiBlogUi.registered = true;
 
   window.addEventListener("beforeunload", saveReloadPosition);
+  window.addEventListener(
+    "popstate",
+    (event) => (browserAnimated = event.hasUAVisualTransition),
+    true,
+  );
   document.addEventListener("pointerdown", trackHeaderPress, true);
   document.addEventListener("click", smoothInPageLink, true);
   document.addEventListener("click", handleDocumentClick);
@@ -155,10 +168,20 @@ export function registerGlobalUi() {
   document.addEventListener("pointerover", handleSearchPreloadIntent);
   document.addEventListener("focusin", handleSearchPreloadIntent);
   document.addEventListener("astro:after-swap", initializeTheme);
+  // The attribute starts the settling motion in motion.css. A back swipe that
+  // the browser already animated must not move twice.
+  document.addEventListener("astro:after-swap", () => {
+    document.documentElement.dataset.navigation = navigation;
+    initReading();
+  });
   document.addEventListener("astro:before-preparation", (event) => {
     // Dismiss the old page's dialog now. History can update the URL well
     // before the DOM swaps, during which the reader can start a new search.
     closeSearch({ restoreFocus: false });
+    navigation = browserAnimated
+      ? "across"
+      : classifyNavigation(event.from, event.to, event.direction);
+    browserAnimated = false;
     showNavigationProgress(event.sourceElement, event.signal);
     const load = event.loader;
     event.loader = async () => {
@@ -184,7 +207,9 @@ export function registerGlobalUi() {
     const swap = event.swap;
     event.swap = () => {
       commitNavigationFont(event.newDocument);
+      const settleDock = trackDockIndicator();
       swapWithSearch(event.newDocument, swap);
+      settleDock();
     };
   });
   document.addEventListener("astro:page-load", initializePage);
@@ -193,6 +218,7 @@ export function registerGlobalUi() {
   registerFontRecovery();
   registerPrefetch();
   registerThemeControls();
-  registerTocRail();
+  registerReading();
+  registerSheets();
   initializePage();
 }

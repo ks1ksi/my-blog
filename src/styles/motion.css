@@ -13,7 +13,7 @@
 @property --color-bg {
   syntax: "<color>";
   inherits: true;
-  initial-value: #ffffff;
+  initial-value: #fcfcfd;
 }
 @property --color-header-bg {
   syntax: "<color>";
@@ -28,46 +28,54 @@
 @property --color-surface-muted {
   syntax: "<color>";
   inherits: true;
-  initial-value: #f2f4f6;
+  initial-value: #f3f3f6;
 }
 @property --color-text {
   syntax: "<color>";
   inherits: true;
-  initial-value: #333d4b;
+  initial-value: #3c3d46;
 }
 @property --color-text-strong {
   syntax: "<color>";
   inherits: true;
-  initial-value: #191f28;
+  initial-value: #17171c;
 }
 @property --color-muted {
   syntax: "<color>";
   inherits: true;
-  initial-value: #5e6b7a;
+  initial-value: #62636d;
 }
 @property --color-border {
   syntax: "<color>";
   inherits: true;
-  initial-value: #e5e8eb;
+  initial-value: #e8e8ed;
 }
 @property --color-accent {
   syntax: "<color>";
   inherits: true;
-  initial-value: #216561;
+  initial-value: #5650c8;
 }
 @property --color-accent-subtle {
   syntax: "<color>";
   inherits: true;
-  initial-value: #e8f4f1;
+  initial-value: #eeedfb;
 }
 :root[data-theme-changing] {
   /* Hover fades would chase the moving colors and finish late. */
   --motion-hover: 0s;
-  transition: 240ms ease-out;
-  transition-property:
-    --color-bg, --color-header-bg, --color-surface, --color-surface-muted,
-    --color-text, --color-text-strong, --color-muted, --color-border,
-    --color-accent, --color-accent-subtle;
+  /* Text fading through the same gray as the page would vanish midway, so it
+     switches at once when the background passes the middle. */
+  transition:
+    --color-bg 240ms ease-out,
+    --color-header-bg 240ms ease-out,
+    --color-surface 240ms ease-out,
+    --color-surface-muted 240ms ease-out,
+    --color-border 240ms ease-out,
+    --color-accent-subtle 240ms ease-out,
+    --color-text 0s 80ms,
+    --color-text-strong 0s 80ms,
+    --color-muted 0s 80ms,
+    --color-accent 0s 80ms;
 }
 /* Set only while following an in-page link. Back, Forward and reload must
    restore their position immediately. */
@@ -126,7 +134,7 @@
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0 0 -1px;
+  inset: 0;
   border-radius: var(--radius);
   background: var(--color-surface-muted);
   /* Shadows reach into the gutter without creating horizontal overflow. */
@@ -146,11 +154,6 @@
 @media (hover: hover) {
   :is(.post-card, .tag-index a):hover::before {
     opacity: 1;
-  }
-}
-@media (min-width: 640px) {
-  .post-card::before {
-    --row-bleed: 1.25rem;
   }
 }
 
@@ -185,12 +188,6 @@
     opacity: 0;
   }
 }
-@keyframes rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-}
 @keyframes panel-in {
   from {
     opacity: 0;
@@ -204,9 +201,6 @@
 
 /* The script marks a disclosure only after the reader clicks it. A page
    restored through Back shows its open sections without replaying this. */
-.year-section[data-animate][open] > .post-list {
-  animation: rise-in 220ms var(--motion-ease);
-}
 @supports (interpolate-size: allow-keywords) {
   :is(.table-of-contents, .comments)[data-animate] {
     interpolate-size: allow-keywords;
@@ -220,5 +214,30 @@
   }
   :is(.table-of-contents, .comments)[data-animate][open]::details-content {
     height: auto;
+  }
+}
+
+/* A new page is readable from its first frame and settles from the side it
+   lives on: forward from the right, back from the left. Only its content
+   moves. The header and the bottom bar never take part, because anything
+   that captured or faded the header flashed on the owner's phone
+   (docs/header-stability-2026-10-13.md). */
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  :root:is([data-navigation="deeper"], [data-navigation="back"]) main {
+    overflow-x: clip;
+    & > * {
+      animation: page-settle 260ms var(--motion-ease);
+    }
+  }
+  :root[data-navigation="deeper"] {
+    --page-from: 2rem;
+  }
+  :root[data-navigation="back"] {
+    --page-from: -2rem;
+  }
+}
+@keyframes page-settle {
+  from {
+    transform: translateX(var(--page-from));
   }
 }

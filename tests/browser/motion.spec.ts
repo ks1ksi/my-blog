@@ -1,3 +1,4 @@
+import { SEARCH_BUTTON } from "./controls";
 import { expect, test } from "@playwright/test";
 import { openScrollableArchive } from "./archive";
 
@@ -48,11 +49,11 @@ test("theme colors settle together and release the transition", async ({
   await expect(root).not.toHaveAttribute("data-theme-changing");
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "rgb(17, 23, 33)",
+    "rgb(12, 12, 14)",
   );
   await expect(page.locator(".site-header")).toHaveCSS(
     "background-color",
-    "rgb(17, 23, 33)",
+    "rgb(12, 12, 14)",
   );
 });
 
@@ -86,7 +87,7 @@ test("closing a pinned year keeps its heading in place", async ({ page }) => {
   const year = page.locator(`#${id}`);
   const summary = year.locator("summary");
   await year.evaluate((node) =>
-    window.scrollTo(0, node.getBoundingClientRect().top + scrollY + 400),
+    window.scrollTo(0, node.getBoundingClientRect().top + scrollY + 100),
   );
   await page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(resolve)),
@@ -127,7 +128,7 @@ test("search offers shortcuts before a query and arrows reach them", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.locator("#magnifying-glass").click();
+  await page.locator(SEARCH_BUTTON).click();
   const input = page.locator("#search input[type='text']");
   const shortcuts = page.locator(".search-shortcuts a");
   await expect(shortcuts.first()).toBeVisible();

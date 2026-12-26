@@ -11,23 +11,23 @@
 
 /* Roles stay the same across themes; component styles use these tokens. */
 :root {
-  --color-bg: #ffffff;
-  --color-header-bg: #ffffff;
+  --color-bg: #fcfcfd;
+  --color-header-bg: #fcfcfd;
   --color-surface: #ffffff;
-  --color-brand: #294d76;
-  --color-surface-muted: #f2f4f6;
-  --color-text: #333d4b;
-  --color-text-strong: #191f28;
-  --color-muted: #5e6b7a;
-  --color-border: #e5e8eb;
-  --color-border-strong: #778596;
-  --color-accent: #216561;
-  --color-accent-subtle: #e8f4f1;
-  --color-accent-active: #e0efeb;
-  --color-visited: #615c70;
-  --color-link-decoration: #6c8c89;
-  --color-focus: #216561;
-  --color-overlay: rgb(8 16 30 / 0.55);
+  --color-brand: #5650c8;
+  --color-surface-muted: #f3f3f6;
+  --color-text: #3c3d46;
+  --color-text-strong: #17171c;
+  --color-muted: #62636d;
+  --color-border: #e8e8ed;
+  --color-border-strong: #7d7e8a;
+  --color-accent: #5650c8;
+  --color-accent-subtle: #eeedfb;
+  --color-accent-active: #e4e2f8;
+  --color-visited: #6a5f86;
+  --color-link-decoration: #a5a1e2;
+  --color-focus: #5650c8;
+  --color-overlay: rgb(12 12 16 / 0.42);
   /* Shape: small controls, panels, dialogs. */
   --radius-sm: 6px;
   --radius: 12px;
@@ -40,14 +40,14 @@
   --text-lg: 1.125rem;
   --text-xl: 1.25rem;
   --text-2xl: 1.5rem;
-  --text-display: clamp(1.8rem, 1.36rem + 1.8vw, 2.625rem);
-  --text-hero: clamp(2.375rem, 1.8rem + 2.4vw, 3.5rem);
+  --text-display: clamp(1.625rem, 1.3rem + 1.5vw, 2.375rem);
+  --text-hero: clamp(2rem, 1.5rem + 2.2vw, 3.25rem);
   --weight-regular: 400;
   --weight-medium: 500;
-  --weight-bold: 680;
+  --weight-bold: 620;
   --header-height: min(4.5rem, 88px);
-  --tracking-tight: -0.025em;
-  --tracking-display: -0.04em;
+  --tracking-tight: -0.018em;
+  --tracking-display: -0.03em;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -57,7 +57,7 @@
   --space-12: 3rem;
   --space-16: 4rem;
   --astro-code-foreground: #24292f;
-  --astro-code-background: #f6f8fa;
+  --astro-code-background: #f6f6f9;
   --astro-code-token-comment: #57606a;
   --astro-code-token-keyword: #cf222e;
   --astro-code-token-string: #0a3069;
@@ -67,28 +67,34 @@
   --astro-code-token-string-expression: #0a3069;
   --astro-code-token-punctuation: #24292f;
   --astro-code-token-link: #0a3069;
+  /* Topic dots. Every dot sits next to its name or title. */
+  --topic-cs: #3f7fe0;
+  --topic-ps: #2a9d6e;
+  --topic-job: #d9822b;
+  --topic-life: #d6569b;
+  --topic-dev: #7d7e8a;
 }
 .dark {
-  --color-bg: #111721;
-  --color-brand: #99bce2;
-  --color-header-bg: #111721;
-  --color-surface: #1b2330;
-  --color-surface-muted: #1c2533;
-  --color-text: #d8e0ea;
-  --color-text-strong: #f9fafb;
-  --color-muted: #b0b8c1;
-  --color-border: #2b3545;
-  --color-border-strong: #74859e;
-  --color-accent: #8ed5c7;
-  --color-accent-subtle: #193333;
-  --color-accent-active: #1e3c3c;
-  --color-visited: #c0b6ce;
-  --color-link-decoration: #669b94;
-  --color-focus: #8ed5c7;
+  --color-bg: #0c0c0e;
+  --color-brand: #a9a4f7;
+  --color-header-bg: #0c0c0e;
+  --color-surface: #18181c;
+  --color-surface-muted: #19191d;
+  --color-text: #cfd0d8;
+  --color-text-strong: #f7f7f9;
+  --color-muted: #9a9ba7;
+  --color-border: #26262c;
+  --color-border-strong: #747582;
+  --color-accent: #a9a4f7;
+  --color-accent-subtle: #1f1e33;
+  --color-accent-active: #282648;
+  --color-visited: #b9afd3;
+  --color-link-decoration: #6661a8;
+  --color-focus: #a9a4f7;
   --color-overlay: rgb(0 0 0 / 0.7);
   --astro-code-foreground: #e6edf3;
-  --astro-code-background: #1c2533;
-  --astro-code-token-comment: #9eacbe;
+  --astro-code-background: #19191d;
+  --astro-code-token-comment: #9a9ba7;
   --astro-code-token-keyword: #ff7b72;
   --astro-code-token-string: #a5d6ff;
   --astro-code-token-function: #d2a8ff;
@@ -97,4 +103,9 @@
   --astro-code-token-string-expression: #a5d6ff;
   --astro-code-token-punctuation: #c9d1d9;
   --astro-code-token-link: #a5d6ff;
+  --topic-cs: #6aa1f4;
+  --topic-ps: #4cc38a;
+  --topic-job: #f0a04b;
+  --topic-life: #ee7fb8;
+  --topic-dev: #8b8c99;
 }

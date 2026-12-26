@@ -44,23 +44,72 @@ export function animateThemeChange() {
 export function prepareDisclosure(event: MouseEvent, summary: Element) {
   const details = summary.parentElement;
   if (!(details instanceof HTMLDetailsElement)) return;
+  if (details.matches(".year-section")) {
+    toggleYear(event, details, summary);
+    return;
+  }
   if (!("animate" in details.dataset)) {
     details.dataset.animate = "";
     // Commit the closed height so the first toggle has a starting point.
     void details.offsetHeight;
   }
+}
+
+export const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const folds = new WeakMap<HTMLDetailsElement, Animation>();
+
+function toggleYear(
+  event: MouseEvent,
+  details: HTMLDetailsElement,
+  summary: Element,
+) {
+  const list = details.querySelector<HTMLElement>(".post-list");
+  if (!list) return;
+  const heading = summary.getBoundingClientRect();
+  const closing = details.open && !("folding" in details.dataset);
 
   // A pinned year heading can be closed from the middle of its list. Keep
   // that heading under the pointer instead of landing somewhere below it.
-  if (!details.open || !details.matches(".year-section")) return;
-  const pinnedAt = summary.getBoundingClientRect().top;
-  if (details.getBoundingClientRect().top >= pinnedAt - 1) return;
+  if (closing && details.getBoundingClientRect().top < heading.top - 1) {
+    event.preventDefault();
+    folds.get(details)?.cancel();
+    details.open = false;
+    window.scrollBy({
+      top: details.getBoundingClientRect().top - heading.top,
+      behavior: "instant",
+    });
+    return;
+  }
+  if (prefersReducedMotion() || typeof list.animate !== "function") return;
+
   event.preventDefault();
-  details.open = false;
-  window.scrollBy({
-    top: details.getBoundingClientRect().top - pinnedAt,
-    behavior: "instant",
+  const current = details.open ? list.offsetHeight : 0;
+  folds.get(details)?.cancel();
+  details.open = true;
+  details.toggleAttribute("data-folding", closing);
+  // Only the part on screen moves, so a year with 100 posts unfolds at the
+  // same speed as a year with two.
+  const room = Math.max(0, window.innerHeight - heading.bottom);
+  const height = Math.min(list.offsetHeight, room);
+  const from = Math.min(current, height);
+  const frame = (size: number, opacity: number) => ({
+    height: `${size}px`,
+    minHeight: "0",
+    paddingBlock: "0",
+    overflowY: "clip",
+    opacity,
   });
+  const animation = list.animate(
+    closing
+      ? [frame(from, 1), frame(0, 0)]
+      : [frame(from, from ? 1 : 0), frame(height, 1)],
+    { duration: closing ? 200 : 260, easing: EASE },
+  );
+  folds.set(details, animation);
+  animation.onfinish = () => {
+    if (closing) details.open = false;
+    delete details.dataset.folding;
+  };
 }
 
 // A press is acknowledged at once even when the next page is still loading.
@@ -83,4 +132,14 @@ export function showNavigationProgress(
     },
     { once: true },
   );
+}
+
+/** Opening a page moves forward, leaving it moves back, tabs stay level. */
+export function classifyNavigation(from: URL, to: URL, direction: string) {
+  const depth = ({ pathname }: URL) =>
+    pathname === "/" ? 0 : pathname.split("/").filter(Boolean).length - 1;
+  const change = depth(to) - depth(from);
+  if (change) return change > 0 ? "deeper" : "back";
+  if (depth(to) === 0) return "across";
+  return direction === "back" ? "back" : "deeper";
 }
