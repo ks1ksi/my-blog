@@ -4,6 +4,12 @@ import { pendingHeaderPress, trackHeaderPress } from "./client/header-press";
 import { saveReloadPosition } from "./client/scroll-restoration";
 import { enhanceCodeBlocks, copyCode } from "./client/code-copy";
 import {
+  prepareDisclosure,
+  showNavigationProgress,
+  smoothInPageLink,
+} from "./client/motion";
+import { initTocRail, registerTocRail } from "./client/toc-rail";
+import {
   prepareNavigationFont,
   commitNavigationFont,
 } from "./client/navigation-font";
@@ -47,6 +53,7 @@ function initializePage() {
   restoreTableOfContentsState();
   initBlogIndexState();
   enhanceCodeBlocks();
+  initTocRail();
 }
 
 function handleDocumentClick(event: MouseEvent) {
@@ -87,7 +94,13 @@ function handleDocumentClick(event: MouseEvent) {
     return;
   }
 
-  if (event.target.closest(".search-result")) {
+  const summary = event.target.closest("summary");
+  if (summary) {
+    prepareDisclosure(event, summary);
+    return;
+  }
+
+  if (event.target.closest(".search-result, .search-shortcuts a")) {
     if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
       closeSearch({ restoreFocus: false });
     return;
@@ -130,6 +143,7 @@ export function registerGlobalUi() {
 
   window.addEventListener("beforeunload", saveReloadPosition);
   document.addEventListener("pointerdown", trackHeaderPress, true);
+  document.addEventListener("click", smoothInPageLink, true);
   document.addEventListener("click", handleDocumentClick);
   document.addEventListener("toggle", storeTableOfContentsState, true);
   document.addEventListener("keydown", handleDocumentKeydown);
@@ -140,6 +154,7 @@ export function registerGlobalUi() {
     // Dismiss the old page's dialog now. History can update the URL well
     // before the DOM swaps, during which the reader can start a new search.
     closeSearch({ restoreFocus: false });
+    showNavigationProgress(event.sourceElement, event.signal);
     const load = event.loader;
     event.loader = async () => {
       await load();
@@ -166,5 +181,6 @@ export function registerGlobalUi() {
   document.addEventListener("close", handleSearchClose, true);
   registerFontRecovery();
   registerThemeControls();
+  registerTocRail();
   initializePage();
 }

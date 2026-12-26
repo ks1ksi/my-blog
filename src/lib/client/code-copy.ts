@@ -49,6 +49,7 @@ export async function copyCode(copyButton: HTMLButtonElement) {
     await navigator.clipboard.writeText(source);
     if (!copyButton.isConnected) return;
     copyButton.textContent = "복사됨";
+    copyButton.dataset.copied = "";
     copyButton.setAttribute("aria-label", "코드 복사됨");
     if (status) status.textContent = "코드를 복사했습니다";
     resetTimers.set(
@@ -56,6 +57,7 @@ export async function copyCode(copyButton: HTMLButtonElement) {
       window.setTimeout(() => {
         if (copyButton.isConnected) {
           copyButton.textContent = "복사";
+          delete copyButton.dataset.copied;
           copyButton.setAttribute("aria-label", "코드 복사");
         }
         resetTimers.delete(copyButton);
@@ -64,6 +66,7 @@ export async function copyCode(copyButton: HTMLButtonElement) {
   } catch {
     if (!copyButton.isConnected) return;
     copyButton.textContent = "복사 실패 · 다시 시도";
+    delete copyButton.dataset.copied;
     copyButton.setAttribute("aria-label", "코드 복사 실패 · 다시 시도");
     if (status) {
       status.textContent =

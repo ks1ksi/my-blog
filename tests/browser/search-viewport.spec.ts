@@ -140,13 +140,20 @@ test("search has a constrained CSS fallback without VisualViewport", async ({
   await expectScrollableResults(page);
 });
 
-test("desktop search keeps its centered layout", async ({ page }) => {
+test("desktop search stays anchored while results arrive", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
+  await page.locator("#magnifying-glass").click();
+  const input = page.locator("#search input[type='text']");
+  await expect(input).toBeFocused();
+  const field = await input.boundingBox();
+  await page.locator("#search-close").click();
   await openSearch(page);
+  expect((await input.boundingBox())!.y).toBe(field!.y);
   const bounds = await page.locator("#search-dialog").boundingBox();
   expect(bounds).not.toBeNull();
-  expect(Math.abs(bounds!.y + bounds!.height / 2 - 450)).toBeLessThan(2);
+  expect(bounds!.y).toBeCloseTo(108, 0);
+  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(793);
   expect(bounds!.width).toBeLessThanOrEqual(640);
 });
 

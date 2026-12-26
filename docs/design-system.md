@@ -79,7 +79,8 @@ comment actions, text and interactive elements in both modes.
   can retain `:hover` after a tap and after Back navigation. Use the
   `hover-or-focus` variant for styles shared with keyboard focus, which
   also works on touch screens with an external keyboard.
-- The first Tab reaches the skip link. Current navigation has an underline.
+- The first Tab reaches the skip link. Current navigation has a tinted
+  background, plus an underline in forced colors.
   Focus is visible on links, disclosure controls, buttons and code blocks.
 - The theme picker offers 라이트 모드, 다크 모드 and 시스템 설정. It follows the
   system in automatic mode, synchronizes across tabs and uses an in-memory
@@ -88,7 +89,15 @@ comment actions, text and interactive elements in both modes.
 - Archive years and article outlines use native details/summary controls.
   Empty storage leaves the latest two years expanded. The outline is based on
   heading depth and handles skipped levels. Only the vertical stroke of the
-  year marker animates. The list opens and closes immediately.
+  year marker animates. A clicked year fades in, and an open year keeps its
+  heading below the header on screens at least 600px tall. Closing it there
+  keeps the heading under the pointer.
+- Wide screens (84rem) show the outline beside the article instead of the
+  disclosure. One marker slides to the section being read.
+- Search opens as a palette anchored near the top, so results grow downward.
+  Shortcuts fill the empty state. Earlier results stay dimmed until new ones
+  arrive, and Enter never opens a dimmed result. A paused Hangul composition
+  is searched without its trailing consonant.
 - The homepage train shifts one pixel per step when the theme changes.
   Activating the bridge starts one four-second lap. Two more activations
   raise the speed to 1.6× and 2.2× without restarting the lap. The button
@@ -107,6 +116,13 @@ comment actions, text and interactive elements in both modes.
   keep their original behavior.
 - The header stays on an opaque background throughout a page swap. Body and
   link colors change together. Reduced-motion preferences disable transitions.
+- Page navigation stays an instant swap: two earlier fades flashed on the
+  owner's phone. Motion belongs inside a page and lives in
+  `src/styles/motion.css`. Animations start from a reader's action, never from
+  a page load, so Back does not replay them. The tapped row stays lit, and a
+  progress line appears if the next page takes longer than 250 ms.
+- Image zoom moves the photo from its thumbnail and back. A second close
+  request finishes the motion at once.
 
 ## Checks
 

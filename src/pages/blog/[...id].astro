@@ -9,6 +9,7 @@ import { getVisibleUpdate } from "@lib/dates";
 import BackToPrevious from "@components/BackToPrevious.astro";
 import PostNavigation from "@components/PostNavigation.astro";
 import TableOfContents from "@components/TableOfContents.astro";
+import TableOfContentsRail from "@components/TableOfContentsRail.astro";
 import ImageViewer from "@components/ImageViewer.astro";
 import Giscus from "@components/Giscus.astro";
 import RelatedPosts from "@components/RelatedPosts.astro";
@@ -129,10 +130,13 @@ const jsonLd = [
         )}
       </div>
     </div>
-    {headings.length > 0 && <TableOfContents headings={headings} />}
-    <article data-pagefind-body>
-      <Content />
-    </article>
+    <div class="article-body">
+      {headings.length > 0 && <TableOfContents headings={headings} />}
+      {headings.length > 1 && <TableOfContentsRail headings={headings} />}
+      <article data-pagefind-body>
+        <Content />
+      </article>
+    </div>
     {remarkPluginFrontmatter.hasImages === true && <ImageViewer />}
     <div class="mt-16" data-pagefind-ignore>
       <PostNavigation prevPost={prevPost} nextPost={nextPost} />

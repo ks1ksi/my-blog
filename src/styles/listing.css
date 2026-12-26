@@ -45,13 +45,25 @@
   align-items: center;
   gap: var(--space-3);
   padding-block: var(--space-4);
-  border-bottom: 1px solid var(--color-border-strong);
+  border-bottom: 1px solid var(--color-border);
   color: var(--color-text-strong);
   font-size: var(--text-xl);
   font-weight: var(--weight-bold);
   list-style: none;
   @variant hover-or-focus {
     color: var(--color-accent);
+  }
+}
+/* Long years keep their heading in view. Short screens need the space. */
+@media (min-height: 600px) {
+  html:has(.archive-years) {
+    scroll-padding-top: calc(var(--header-height) + 5.5rem);
+  }
+  .year-section[open] > summary {
+    position: sticky;
+    z-index: 3;
+    top: var(--header-height);
+    background: var(--color-bg);
   }
 }
 .year-section > summary > h2 {
@@ -86,7 +98,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .year-mark::after {
-    transition: transform 150ms ease-out;
+    transition: transform 200ms var(--motion-ease);
   }
 }
 .year-section > summary:active {

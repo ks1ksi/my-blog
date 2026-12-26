@@ -110,6 +110,8 @@ function bindSearch(
   let timer: number | undefined;
   let generation = 0;
   let composing = false;
+  // Results of the previous query stay visible until new ones replace them.
+  let stale = false;
 
   const active = (id: number) =>
     id === generation && !events.signal.aborted && root.isConnected;
@@ -120,7 +122,7 @@ function bindSearch(
   };
 
   async function renderPage(id: number, advance: boolean) {
-    const start = list.childElementCount;
+    const start = advance ? list.childElementCount : 0;
     more.disabled = true;
     list.setAttribute("aria-busy", "true");
     try {
@@ -130,7 +132,12 @@ function bindSearch(
         "Search fragments timed out",
       );
       if (!active(id)) return;
+      if (!advance) {
+        list.replaceChildren();
+        drawer.scrollTop = 0;
+      }
       list.append(...items);
+      markStale(false);
       more.hidden = list.childElementCount >= hits.length;
       summary.textContent = hits.length
         ? `검색 결과 ${hits.length}개`
@@ -161,33 +168,52 @@ function bindSearch(
     }
   }
 
-  function resetResults() {
+  function markStale(value: boolean) {
+    stale = value;
+    list.toggleAttribute("data-stale", value);
+  }
+
+  function invalidateResults() {
     generation++;
     window.clearTimeout(timer);
     hits = [];
     list.removeAttribute("aria-busy");
-    list.replaceChildren();
     more.hidden = true;
     more.disabled = false;
+    markStale(list.childElementCount > 0);
+  }
+
+  function resetResults() {
+    invalidateResults();
+    list.replaceChildren();
+    markStale(false);
     summary.textContent = "";
     drawer.scrollTop = 0;
   }
 
   const schedule = () => {
-    resetResults();
     clear.hidden = !input.value;
-    const term = input.value.trim().normalize("NFC");
-    if (!term || composing) return;
+    let term = input.value.trim().normalize("NFC");
+    // The last Hangul syllable stays in composition until another key ends
+    // it. Search once typing pauses, without a half-typed consonant.
+    if (composing) term = term.replace(/[ㄱ-ㅎㅏ-ㅣ]+$/, "");
+    if (!term) {
+      resetResults();
+      return;
+    }
+    invalidateResults();
     summary.textContent = "검색 중…";
     const id = generation;
-    timer = window.setTimeout(() => void query(term, id), 120);
+    timer = window.setTimeout(
+      () => void query(term, id),
+      composing ? 350 : 120,
+    );
   };
 
   input.addEventListener(
     "compositionstart",
     () => {
       composing = true;
-      resetResults();
     },
     options,
   );
@@ -225,12 +251,19 @@ function bindSearch(
         event.metaKey
       )
         return;
-      const links = [...list.querySelectorAll("a")];
+      const links = [
+        ...(input.value
+          ? list
+          : (root.querySelector(".search-shortcuts") ?? list)
+        ).querySelectorAll("a"),
+      ];
       const index = links.findIndex((link) => link === event.target);
       if (event.target !== input && index < 0) return;
-      if (event.key === "Enter" && event.target === input && links[0]) {
+      if (event.key === "Enter" && event.target === input) {
+        const first = list.querySelector("a");
+        if (!first || stale) return;
         event.preventDefault();
-        links[0].click();
+        first.click();
       } else if (
         event.key === "ArrowDown" ||
         (event.key === "ArrowUp" && index >= 0)

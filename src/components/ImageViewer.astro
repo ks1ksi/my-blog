@@ -80,7 +80,19 @@
     grid-template-rows: auto minmax(0, 1fr) auto auto;
   }
   #image-viewer::backdrop {
-    background: var(--color-bg, #111721);
+    /* The full-screen dialog paints its own background, which fades. */
+    background: transparent;
+  }
+  :global(.image-trigger[data-lifted] img) {
+    opacity: 0;
+  }
+  #image-viewer[open] :is(.viewer-actions, .viewer-feedback, .viewer-caption) {
+    animation: fade-in 220ms ease-out;
+  }
+  #image-viewer[data-closing]
+    :is(.viewer-actions, .viewer-feedback, .viewer-caption) {
+    opacity: 0;
+    transition: opacity 120ms ease-out;
   }
   .viewer-actions {
     display: flex;

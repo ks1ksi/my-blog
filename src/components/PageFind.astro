@@ -1,3 +1,7 @@
+---
+import { TOPICS } from "@consts";
+---
+
 <aside data-pagefind-ignore>
   <dialog transition:persist id="search-dialog" aria-labelledby="search-title">
     <div class="search-heading">
@@ -59,6 +63,28 @@
         </button>
       </div>
       <div class="search-drawer">
+        <nav class="search-shortcuts" aria-label="바로 가기">
+          <p>바로 가기</p>
+          <ul>
+            <li>
+              <a href="/blog/" tabindex="0">
+                모든 글
+              </a>
+            </li>
+            <li>
+              <a href="/tags/" tabindex="0">
+                모든 태그
+              </a>
+            </li>
+            {TOPICS.map(({ NAME, HREF }) => (
+              <li>
+                <a href={HREF} tabindex="0">
+                  {NAME}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
         <div id="search-load-status" role="status" hidden>
           <p></p>
           <button id="search-retry" type="button" hidden>
@@ -74,6 +100,18 @@
           결과 더 보기
         </button>
       </div>
+      <p class="search-hints" aria-hidden="true">
+        <span>
+          <kbd>↑</kbd>
+          <kbd>↓</kbd> 이동
+        </span>
+        <span>
+          <kbd>Enter</kbd> 열기
+        </span>
+        <span>
+          <kbd>Esc</kbd> 닫기
+        </span>
+      </p>
     </div>
   </dialog>
 </aside>

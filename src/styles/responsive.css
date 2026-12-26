@@ -32,27 +32,23 @@
   #search-dialog {
     --search-top-gap: max(16px, env(safe-area-inset-top));
     --search-bottom-gap: max(16px, env(safe-area-inset-bottom));
-    --search-margin: 0;
-    --search-bottom: auto;
     --search-padding: min(var(--space-4), 16px);
   }
 }
 #search-dialog[data-panned] {
   --search-top-gap: 16px;
   --search-bottom-gap: 16px;
-  --search-margin: 0;
-  --search-bottom: auto;
   --search-padding: 16px;
 }
 #search-dialog {
-  top: calc(var(--search-viewport-top, 0px) + var(--search-top-gap, 0px));
-  bottom: var(--search-bottom, 0);
-  margin-block: var(--search-margin, auto);
+  top: calc(var(--search-viewport-top, 0px) + var(--search-top-gap));
+  bottom: auto;
+  margin-block: 0;
   max-height: min(
     85vh,
     calc(
-      var(--search-viewport-height, 100vh) - var(--search-top-gap, 0px) -
-        var(--search-bottom-gap, 0px)
+      var(--search-viewport-height, 100vh) - var(--search-top-gap) -
+        var(--search-bottom-gap)
     )
   );
   padding: var(--search-padding, var(--space-6));

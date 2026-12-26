@@ -2,7 +2,7 @@
 import "../styles/home.css";
 import Layout from "@layouts/Layout.astro";
 import Container from "@components/Container.astro";
-import { SITE, HOME, SOCIALS } from "@consts";
+import { SITE, HOME, SOCIALS, TOPICS } from "@consts";
 import ArrowCard from "@components/ArrowCard.astro";
 import NavigationArrow from "@components/NavigationArrow.astro";
 import RiverScene from "@components/RiverScene.astro";
@@ -26,10 +26,9 @@ const jsonLd = createWebsiteJsonLd();
         </div>
         <RiverScene />
         <nav class="topic-nav" aria-label="주제별로 읽기">
-          <a href="/tags/cs/">컴퓨터 과학</a>
-          <a href="/tags/ps/">알고리즘</a>
-          <a href="/tags/job/">커리어</a>
-          <a href="/tags/life/">회고와 일상</a>
+          {TOPICS.map(({ NAME, HREF }) => (
+            <a href={HREF}>{NAME}</a>
+          ))}
         </nav>
       </section>
       <section aria-labelledby="recent-title">

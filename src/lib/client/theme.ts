@@ -1,4 +1,5 @@
 import { giscusThemeUrl } from "../giscus-theme";
+import { animateThemeChange } from "./motion";
 import { readPreference, writePreference } from "./storage";
 
 type ThemePreference = "light" | "dark" | "system";
@@ -126,6 +127,7 @@ export function selectTheme(button: HTMLButtonElement) {
   if (theme !== "light" && theme !== "dark" && theme !== "system") return;
 
   writePreference("local", THEME_STORAGE_KEY, theme);
+  animateThemeChange();
   applyTheme(shouldUseDarkTheme(theme));
   updateThemeControl();
   closeThemePicker();
@@ -134,6 +136,7 @@ export function selectTheme(button: HTMLButtonElement) {
 
 export function handleSystemThemeChange(event: MediaQueryListEvent) {
   if (getStoredTheme() !== "system") return;
+  animateThemeChange();
   applyTheme(event.matches);
   updateThemeControl();
 }

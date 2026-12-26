@@ -1,4 +1,7 @@
+import { prefersReducedMotion } from "./motion";
 import { cycleDialogFocus, showReaderModal, closeReaderModal } from "./dialog";
+
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
   const article = root
@@ -19,6 +22,76 @@ export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
   const options = { signal };
   let opener: HTMLButtonElement | undefined;
   let fullImage: HTMLImageElement | undefined;
+
+  let closing: Animation | undefined;
+  let running: Animation[] = [];
+
+  const canAnimate = () =>
+    typeof frame.animate === "function" &&
+    !dialog.hasAttribute("data-fallback-modal") &&
+    !prefersReducedMotion();
+
+  // The frame clips its photo before transforms apply. Moving the frame keeps
+  // the whole photo visible while it travels to or from the thumbnail.
+  const thumbnailTransform = () => {
+    const from = opener?.querySelector("img")?.getBoundingClientRect();
+    const to = frame.querySelector("img")?.getBoundingClientRect();
+    if (!from?.width || !to?.width) return;
+    const box = frame.getBoundingClientRect();
+    const scale = from.width / to.width;
+    const offset = (start: "left" | "top", size: "width" | "height") => {
+      const center = box[start] + box[size] / 2;
+      const target = to[start] + to[size] / 2;
+      return from[start] + from[size] / 2 - center - (target - center) * scale;
+    };
+    return `translate(${offset("left", "width")}px, ${offset("top", "height")}px) scale(${scale})`;
+  };
+
+  const stopMotion = () => {
+    for (const animation of running) animation.cancel();
+    running = [];
+    closing = undefined;
+    delete dialog.dataset.closing;
+    delete opener?.dataset.lifted;
+  };
+
+  const animateOpen = () => {
+    const transform = canAnimate() && thumbnailTransform();
+    if (!transform) return;
+    opener!.dataset.lifted = "";
+    const timing = { duration: 280, easing: EASE };
+    running = [
+      frame.animate([{ transform }, { transform: "none" }], timing),
+      dialog.animate([{ backgroundColor: "transparent" }, {}], {
+        duration: 200,
+        easing: "ease-out",
+      }),
+    ];
+  };
+
+  const dismiss = () => {
+    if (!dialog.hasAttribute("open")) return;
+    // A second request during the closing motion finishes it immediately.
+    if (closing) {
+      closing.finish();
+      return;
+    }
+    if (canAnimate() && frame.hasAttribute("data-zoomed")) setZoom(false);
+    const transform = canAnimate() && thumbnailTransform();
+    if (!transform) {
+      closeReaderModal(dialog);
+      return;
+    }
+    for (const animation of running) animation.cancel();
+    dialog.dataset.closing = "";
+    const timing = { duration: 220, easing: EASE, fill: "forwards" } as const;
+    closing = frame.animate([{ transform: "none" }, { transform }], timing);
+    running = [
+      closing,
+      dialog.animate([{}, { backgroundColor: "transparent" }], timing),
+    ];
+    closing.onfinish = () => closeReaderModal(dialog);
+  };
 
   const setZoom = (zoomed: boolean, x = 0.5, y = 0.5) => {
     frame.toggleAttribute("data-zoomed", zoomed);
@@ -57,10 +130,13 @@ export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
     fullImage = photo;
     photo.alt = source.alt;
     photo.decoding = "async";
+    let preview: HTMLImageElement | undefined;
     // Keep the already-decoded responsive preview visible on slow networks.
     if (source.currentSrc && source.complete && source.naturalWidth) {
-      const preview = new Image();
+      preview = new Image();
       preview.alt = source.alt;
+      // Paint with the first frame of the opening motion.
+      preview.decoding = "sync";
       preview.src = source.currentSrc;
       frame.replaceChildren(preview);
     }
@@ -69,7 +145,24 @@ export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
     close.focus({ preventScroll: true });
     setZoom(false);
     resize();
-    photo.onload = () => {
+    if (preview) {
+      // Give the preview the original's size so the swap is only a sharpening.
+      const width = Number(source.getAttribute("width"));
+      const height = Number(source.getAttribute("height"));
+      const fit = Math.min(
+        1,
+        frame.clientWidth / width,
+        frame.clientHeight / height,
+      );
+      if (fit > 0 && Number.isFinite(fit)) {
+        preview.style.width = `${width * fit}px`;
+        preview.style.height = `${height * fit}px`;
+      }
+    }
+    animateOpen();
+    photo.onload = async () => {
+      // Decode before replacing the preview so the photo never blinks.
+      await photo.decode?.().catch(() => {});
       if (photo !== fullImage || !dialog.hasAttribute("open")) return;
       feedback.textContent = "";
       frame.replaceChildren(photo);
@@ -103,6 +196,7 @@ export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
   }
 
   const clear = () => {
+    stopMotion();
     if (fullImage) {
       fullImage.onload = fullImage.onerror = null;
       fullImage = undefined;
@@ -156,8 +250,17 @@ export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
         dialog.hasAttribute("data-fallback-modal")
       ) {
         event.preventDefault();
-        closeReaderModal(dialog);
+        dismiss();
       } else cycleDialogFocus(event, dialog);
+    },
+    options,
+  );
+  dialog.addEventListener(
+    "cancel",
+    (event) => {
+      if (event.target !== dialog || !canAnimate()) return;
+      event.preventDefault();
+      dismiss();
     },
     options,
   );
@@ -171,7 +274,7 @@ export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
     },
     options,
   );
-  close.addEventListener("click", () => closeReaderModal(dialog), options);
+  close.addEventListener("click", dismiss, options);
   zoom.addEventListener(
     "click",
     () => setZoom(!frame.hasAttribute("data-zoomed")),
@@ -181,7 +284,7 @@ export function setupImageViewer(root: HTMLElement, signal: AbortSignal) {
     "click",
     (event) => {
       if (event.target === frame) {
-        closeReaderModal(dialog);
+        dismiss();
         return;
       }
       if (zoom.hidden || !fullImage || event.target !== fullImage) return;

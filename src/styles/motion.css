@@ -1,0 +1,224 @@
+/* Motion explains a state change, then gets out of the way. Page navigation
+   itself stays an instant swap (docs/header-stability-2026-10-13.md). Reduced
+   motion turns every transition and animation off in responsive.css. */
+:root {
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-hover: 140ms;
+  --motion-enter: 180ms;
+  --motion-move: 260ms;
+}
+
+/* Registered colors interpolate once on the root, so text, borders and
+   surfaces change theme together instead of trailing through inheritance. */
+@property --color-bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+@property --color-header-bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+@property --color-surface {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+@property --color-surface-muted {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f2f4f6;
+}
+@property --color-text {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #333d4b;
+}
+@property --color-text-strong {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #191f28;
+}
+@property --color-muted {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #5e6b7a;
+}
+@property --color-border {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e5e8eb;
+}
+@property --color-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #216561;
+}
+@property --color-accent-subtle {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e8f4f1;
+}
+:root[data-theme-changing] {
+  /* Hover fades would chase the moving colors and finish late. */
+  --motion-hover: 0s;
+  transition: 240ms ease-out;
+  transition-property:
+    --color-bg, --color-header-bg, --color-surface, --color-surface-muted,
+    --color-text, --color-text-strong, --color-muted, --color-border,
+    --color-accent, --color-accent-subtle;
+}
+/* Set only while following an in-page link. Back, Forward and reload must
+   restore their position immediately. */
+:root[data-smooth-scroll] {
+  scroll-behavior: smooth;
+}
+
+:is(
+  .primary-nav a,
+  .primary-nav button,
+  .theme-control,
+  .theme-picker button,
+  .text-link,
+  .control-link,
+  .post-link,
+  .post-tag,
+  .footer-links a,
+  .tag-index a,
+  .tag-name,
+  .topic-nav a,
+  .year-section > summary,
+  .post-navigation a,
+  .copy-code,
+  .toc-rail a,
+  #search-dialog button,
+  .search-result,
+  .search-shortcuts a
+) {
+  transition:
+    color var(--motion-hover) ease-out,
+    background-color var(--motion-hover) ease-out,
+    text-decoration-color var(--motion-hover) ease-out,
+    scale var(--motion-hover) var(--motion-ease);
+}
+:is(
+  .primary-nav button,
+  .theme-control,
+  .theme-picker button,
+  .copy-code,
+  .post-navigation a,
+  #search-dialog button
+):active {
+  scale: 0.97;
+}
+
+/* Rows light up behind their text and extend into the gutter, so nothing
+   moves. The pending state keeps a tapped row lit while its page loads. */
+.post-card,
+.tag-index a {
+  position: relative;
+  z-index: 0;
+}
+.post-card::before,
+.tag-index a::before {
+  --row-bleed: 0.75rem;
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 -1px;
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
+  /* Shadows reach into the gutter without creating horizontal overflow. */
+  box-shadow:
+    calc(var(--row-bleed) * -1) 0 var(--color-surface-muted),
+    var(--row-bleed) 0 var(--color-surface-muted);
+  opacity: 0;
+  transition: opacity var(--motion-hover) ease-out;
+}
+.tag-index a::before {
+  --row-bleed: 0.5rem;
+  border-radius: var(--radius-sm);
+}
+:is(.post-card, .tag-index a):is(:active, [data-pending])::before {
+  opacity: 1;
+}
+@media (hover: hover) {
+  :is(.post-card, .tag-index a):hover::before {
+    opacity: 1;
+  }
+}
+@media (min-width: 640px) {
+  .post-card::before {
+    --row-bleed: 1.25rem;
+  }
+}
+
+/* Appears only when a page takes noticeably long, as on a slow phone. */
+.navigation-progress {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .navigation-progress {
+    display: block;
+    position: fixed;
+    z-index: 60;
+    inset: 0 0 auto;
+    height: 2px;
+    background: var(--color-accent);
+    transform-origin: left;
+    pointer-events: none;
+    animation: navigation-progress 6s cubic-bezier(0.1, 0.7, 0.2, 1) 250ms both;
+  }
+}
+@keyframes navigation-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+.theme-picker:is(:popover-open, [data-expanded]) {
+  transform-origin: top right;
+  animation: panel-in 140ms var(--motion-ease);
+}
+
+/* The script marks a disclosure only after the reader clicks it. A page
+   restored through Back shows its open sections without replaying this. */
+.year-section[data-animate][open] > .post-list {
+  animation: rise-in 220ms var(--motion-ease);
+}
+@supports (interpolate-size: allow-keywords) {
+  :is(.table-of-contents, .comments)[data-animate] {
+    interpolate-size: allow-keywords;
+  }
+  :is(.table-of-contents, .comments)[data-animate]::details-content {
+    height: 0;
+    overflow-y: clip;
+    transition:
+      height var(--motion-move) var(--motion-ease),
+      content-visibility var(--motion-move) allow-discrete;
+  }
+  :is(.table-of-contents, .comments)[data-animate][open]::details-content {
+    height: auto;
+  }
+}

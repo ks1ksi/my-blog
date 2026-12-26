@@ -13,6 +13,10 @@ export async function openScrollableArchive(page: Page) {
   }
   await page.evaluate(async () => {
     await document.fonts.ready;
+    // Playwright retries a click on moving content by scrolling the page.
+    await Promise.allSettled(
+      document.getAnimations().map((animation) => animation.finished),
+    );
     await new Promise<void>((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
     );

@@ -183,7 +183,7 @@ test("a search opened during a slow page change stays modal and keeps its query"
     await route.continue();
   });
   const loading = page.waitForRequest("**/blog/");
-  await page.locator('nav a[href="/blog/"]').click();
+  await page.locator('.primary-nav a[href="/blog/"]').click();
   await loading;
   try {
     await openSearch(page, "운영체제");

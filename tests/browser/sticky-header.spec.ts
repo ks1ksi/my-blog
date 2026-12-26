@@ -53,7 +53,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     const index = await page.locator("main h3 a").evaluateAll((links) =>
       links.findIndex((link) => {
         const rect = link.getBoundingClientRect();
-        return rect.top > 100 && rect.bottom < innerHeight - 20;
+        return rect.top > 180 && rect.bottom < innerHeight - 20;
       }),
     );
     expect(index).toBeGreaterThanOrEqual(0);

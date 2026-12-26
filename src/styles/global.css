@@ -9,6 +9,7 @@
 @import "./base.css";
 @import "./layout.css";
 @import "./search.css";
+@import "./motion.css";
 @import "./responsive.css";
 
 @custom-variant dark (&:is(.dark *));

@@ -1,0 +1,26 @@
+---
+import type { MarkdownHeading } from "astro";
+import { buildToc } from "@lib/table-of-contents";
+
+type Props = { headings: MarkdownHeading[] };
+// Two levels fit beside the article. The disclosure keeps the full outline.
+const items = buildToc(Astro.props.headings).flatMap((heading) => [
+  { ...heading, nested: false },
+  ...heading.subheadings.map((child) => ({ ...child, nested: true })),
+]);
+---
+
+<aside class="toc-rail" data-pagefind-ignore>
+  <nav aria-label="글 목차">
+    <p>목차</p>
+    <ul>
+      {items.map(({ slug, text, nested }) => (
+        <li>
+          <a href={`#${slug}`} data-nested={nested ? "" : undefined}>
+            {text}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+</aside>

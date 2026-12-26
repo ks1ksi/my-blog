@@ -65,9 +65,27 @@
   border-radius: var(--radius-sm);
   text-decoration: none;
 }
+/* The highlight is shorter than its 44px touch target. */
+.primary-nav :is(a, button),
+.theme-control {
+  position: relative;
+  z-index: 0;
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 5px 0;
+    border-radius: 8px;
+    background: var(--control-highlight, transparent);
+    transition: background-color var(--motion-hover) ease-out;
+  }
+}
 @media (hover: hover) {
   .primary-nav :is(a, button):hover,
-  .theme-control:hover,
+  .theme-control:hover {
+    color: var(--color-accent);
+    --control-highlight: var(--color-accent-subtle);
+  }
   .theme-picker button:hover {
     color: var(--color-accent);
     background: var(--color-accent-subtle);
@@ -75,16 +93,46 @@
 }
 .primary-nav [aria-current] {
   color: var(--color-accent);
+  --control-highlight: var(--color-accent-subtle);
   font-weight: var(--weight-bold);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
 }
-.primary-nav :is(a, button):active {
-  background: var(--color-accent-active);
+@media (forced-colors: active) {
+  .primary-nav [aria-current] {
+    text-decoration: underline;
+    text-underline-offset: 6px;
+  }
+}
+.primary-nav button {
+  grid-auto-flow: column;
+  gap: 0.5rem;
+}
+/* The shortcut is useful only next to a physical keyboard. */
+.search-key {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  .search-key {
+    display: grid;
+  }
+}
+.search-key,
+.search-hints kbd {
+  place-items: center;
+  min-width: 1.5em;
+  padding-inline: 0.35em;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  color: var(--color-muted);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: var(--weight-medium);
+  line-height: 1.5;
+}
+.primary-nav :is(a, button):active,
+.theme-control:active {
+  --control-highlight: var(--color-accent-active);
 }
 .theme-control {
-  position: relative;
   display: grid;
   place-items: center;
   width: 44px;
@@ -95,7 +143,7 @@
 }
 body:has(#theme-picker:popover-open) .theme-control {
   color: var(--color-accent);
-  background: var(--color-accent-subtle);
+  --control-highlight: var(--color-accent-subtle);
 }
 .theme-picker {
   display: none;
@@ -179,7 +227,7 @@ body:has(#theme-picker:popover-open) .theme-control {
   justify-content: space-between;
   gap: 1rem;
   padding-bottom: var(--space-2);
-  border-bottom: 1.5px solid var(--color-text-strong);
+  border-bottom: 1px solid var(--color-border);
 }
 .section-heading h2,
 .contact-section h2 {
@@ -208,7 +256,7 @@ body:has(#theme-picker:popover-open) .theme-control {
 /* A touch screen paired with a mouse can still leave hover stuck after Back. */
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
   .nav-arrow {
-    transition: transform 150ms ease-out;
+    transition: transform 200ms var(--motion-ease);
   }
   a:hover .nav-arrow[data-direction="right"] {
     transform: translateX(3px);
@@ -251,9 +299,6 @@ body:has(#theme-picker:popover-open) .theme-control {
   }
   @variant hover-or-focus {
     color: var(--color-accent);
-    text-decoration: underline;
-    text-decoration-thickness: 1.5px;
-    text-underline-offset: 0.23em;
   }
 }
 .post-link::after {
@@ -266,7 +311,7 @@ body:has(#theme-picker:popover-open) .theme-control {
   outline: none;
 }
 .post-link:focus-visible::after {
-  outline: 3px solid var(--color-focus);
+  outline: 2px solid var(--color-focus);
   outline-offset: 3px;
   border-radius: var(--radius-sm);
 }
@@ -358,8 +403,7 @@ body:has(#theme-picker:popover-open) .theme-control {
 }
 .control-link:active,
 .section-heading > a:active,
-.post-tag:active,
-.theme-control:active {
+.post-tag:active {
   background: var(--color-accent-subtle);
 }
 .site-footer {

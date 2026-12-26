@@ -108,6 +108,41 @@ describe("Pagefind across navigation and text composition", () => {
     stop();
   });
 
+  it("searches when typing pauses on a syllable that is still composing", async () => {
+    const stop = await start();
+    input().dispatchEvent(new Event("compositionstart"));
+    await type("회ㄱ");
+    await vi.advanceTimersByTimeAsync(300);
+    expect(spies.search).toHaveBeenLastCalledWith("회");
+    await type("회고");
+    await vi.advanceTimersByTimeAsync(300);
+    expect(spies.search).toHaveBeenLastCalledWith("회고");
+    stop();
+  });
+
+  it("keeps earlier results in place but never opens them for a newer query", async () => {
+    const stop = await start();
+    await type("old");
+    const link = document.querySelector<HTMLAnchorElement>(".search-result")!;
+    const opened = vi.fn((event: Event) => event.preventDefault());
+    link.addEventListener("click", opened);
+    input().value = "new";
+    input().dispatchEvent(new Event("input"));
+    expect(link.isConnected).toBe(true);
+    const enter = () =>
+      input().dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+    enter();
+    expect(opened).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(150);
+    expect(link.isConnected).toBe(false);
+    expect(document.querySelectorAll(".search-result")).toHaveLength(1);
+    await type("");
+    expect(document.querySelector(".search-result")).toBeNull();
+    stop();
+  });
+
   it("ignores slow responses after another query or close", async () => {
     let finish!: (data: unknown) => void;
     spies.search.mockReturnValueOnce(
