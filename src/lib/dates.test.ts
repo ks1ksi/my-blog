@@ -5,6 +5,7 @@ import {
   formatLongDate,
   formatShortDate,
   getSiteYear,
+  getVisibleUpdate,
 } from "./dates";
 import { cardSummary, readingTime } from "./utils";
 
@@ -57,6 +58,25 @@ describe("Korean site dates", () => {
 
   it("retains the calendar day of date-only frontmatter", () => {
     expect(formatDate(new Date("2024-02-29"))).toBe("2024년 2월 29일");
+  });
+});
+
+describe("visible update date", () => {
+  const date = new Date("2026-01-01");
+
+  it("shows an update made on a later day", () => {
+    const updated = new Date("2026-01-02");
+    expect(getVisibleUpdate(date, updated)).toBe(updated);
+  });
+
+  it("stays hidden when empty, on the same KST day or before publication", () => {
+    expect(getVisibleUpdate(date)).toBeUndefined();
+    expect(getVisibleUpdate(date, null)).toBeUndefined();
+    expect(getVisibleUpdate(date, date)).toBeUndefined();
+    expect(
+      getVisibleUpdate(date, new Date("2026-01-01T14:59:59.999Z")),
+    ).toBeUndefined();
+    expect(getVisibleUpdate(date, new Date("2025-12-31"))).toBeUndefined();
   });
 });
 

@@ -40,6 +40,15 @@ export function formatDate(date: Date) {
   return dateFormatter.format(date);
 }
 
+// An edit on the publication day, or a mistaken earlier date, is not news to readers.
+export function getVisibleUpdate(date: Date, updatedDate?: Date | null) {
+  return updatedDate &&
+    updatedDate > date &&
+    formatDate(updatedDate) !== formatDate(date)
+    ? updatedDate
+    : undefined;
+}
+
 export function formatLongDate(date: Date) {
   return longDateFormatter.format(date);
 }

@@ -5,6 +5,7 @@ import Layout from "@layouts/Layout.astro";
 import Container from "@components/Container.astro";
 import FormattedDate from "@components/FormattedDate.astro";
 import { readingTime } from "@lib/utils";
+import { getVisibleUpdate } from "@lib/dates";
 import BackToPrevious from "@components/BackToPrevious.astro";
 import PostNavigation from "@components/PostNavigation.astro";
 import TableOfContents from "@components/TableOfContents.astro";
@@ -53,6 +54,7 @@ const { Content, headings, remarkPluginFrontmatter } = await render(post);
 const description = getPostDescription(post);
 const canonicalURL = getCanonicalUrl(Astro.url.pathname);
 const modifiedDate = getPostModifiedDate(post);
+const visibleUpdate = getVisibleUpdate(post.data.date, post.data.updatedDate);
 const imagePath = getPostOgImagePath(post);
 const imageURL = new URL(imagePath, Astro.site).href;
 const jsonLd = [
@@ -92,6 +94,11 @@ const jsonLd = [
       </h1>
       <div class="article-meta">
         <FormattedDate date={post.data.date} />
+        {visibleUpdate && (
+          <span>
+            수정 <FormattedDate date={visibleUpdate} />
+          </span>
+        )}
         {post.body && (
           <span class="reading-time">
             <svg

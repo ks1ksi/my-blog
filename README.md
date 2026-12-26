@@ -71,6 +71,7 @@ draft: false
 
 - `title` and `date` are required
 - `description`, `updatedDate`, `tags`, and `draft` are optional
+- set `updatedDate` after a meaningful edit; a later day than `date` appears beside the publication date
 - `[[wiki links]]` and `![[image embeds]]` are supported through a custom remark plugin
 - embedded images should live in `src/content/images`; use meaningful aliases such
   as `![[diagram.png|프로세스 상태가 실행, 준비, 대기 사이에서 바뀌는 과정]]`
