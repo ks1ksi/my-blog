@@ -12,17 +12,17 @@
   column-gap: var(--space-6);
   padding-block: 0.5rem 0;
 }
-.hero .city-scene {
+.hero .river-scene {
   width: min(100%, 26rem);
   margin: var(--space-3) auto 0;
 }
-/* Test the available text width so enlarging the bio cannot hide the illustration. */
+/* Test the available text width so enlarging the bio cannot hide the river. */
 @container home (width >= 45rem) {
   .hero {
     grid-template-columns: minmax(20rem, 0.85fr) minmax(0, 1.15fr);
     padding-block: var(--space-3);
   }
-  .hero .city-scene {
+  .hero .river-scene {
     width: 100%;
     margin: 0;
   }

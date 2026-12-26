@@ -92,7 +92,7 @@ async function checkWidth(browser, engine, width) {
             if (image.complete && !image.naturalWidth)
               failures.push(`failed image ${image.currentSrc || image.src}`);
           for (const node of document.querySelectorAll(
-            "main h1, .hero .city-scene, .tag-index a",
+            "main h1, .hero .river-scene, .tag-index a",
           )) {
             const rect = node.getBoundingClientRect();
             if (!rect.width || !rect.height)

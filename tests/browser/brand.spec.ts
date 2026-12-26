@@ -1,16 +1,6 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 
-/** The first visit sends one train through. Skip to its end. */
-async function arrive(page: Page) {
-  const scene = page.locator(".city-scene");
-  await expect(scene).toHaveClass(/moving/);
-  await scene
-    .locator(".trip")
-    .evaluate((node) => node.getAnimations().forEach((lap) => lap.finish()));
-  await expect(scene).not.toHaveClass(/moving/);
-}
-
-test("one train passes on the first visit without moving the page", async ({
+test("the train starts still, shifts with the theme and respects reduced motion", async ({
   page,
 }) => {
   await page.emulateMedia({
@@ -19,37 +9,46 @@ test("one train passes on the first visit without moving the page", async ({
   });
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
-  const scene = page.locator(".city-scene");
-  const trip = scene.locator(".trip");
+  const scene = page.locator(".river-scene");
+  const train = scene.locator(".train");
   const bounds = await scene.boundingBox();
-  await arrive(page);
-  await expect(trip).toHaveCSS("transform", "none");
+  const initial = await train.boundingBox();
+  const started = await train.evaluate((node) => {
+    node.addEventListener(
+      "transitionrun",
+      () => node.setAttribute("data-moved", ""),
+      { once: true },
+    );
+    return node.getAnimations().length;
+  });
+  expect(started).toBe(0);
+
+  await page.locator("#theme-toggle").click();
+  await page.locator('[data-theme-value="dark"]').click();
+  await expect(train).toHaveAttribute("data-moved", "");
+  await expect
+    .poll(() => train.evaluate((node) => node.getAnimations().length))
+    .toBe(0);
+  expect((await train.boundingBox())!.x).toBeGreaterThan(initial!.x);
   expect(await scene.boundingBox()).toEqual(bounds);
 
-  // Coming back to the home page does not replay it.
-  await page.locator(".section-heading a").click();
-  await expect(page).toHaveURL(/\/blog\/$/);
-  await page.goBack();
-  await expect(scene).toBeVisible();
-  await page.waitForTimeout(1000);
-  await expect(scene).not.toHaveClass(/moving/);
-
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.reload();
-  await page.waitForTimeout(1000);
-  await expect(scene).not.toHaveClass(/moving/);
+  await expect(train).toHaveCSS("transform", "none");
+  await page.locator("#theme-toggle").click();
+  await page.locator('[data-theme-value="light"]').click();
+  await expect(train).toHaveCSS("transform", "none");
+  await expect(train).toHaveCSS("transition-duration", "0s");
 });
 
-test("tunnel taps and keyboard activation speed up one lap without restarting it", async ({
+test("bridge taps and keyboard activation speed up one lap without restarting it", async ({
   page,
   hasTouch,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
-  const bridge = page.getByRole("button", { name: /2호선 출발/ });
-  const trip = page.locator(".city-scene .trip");
-  await arrive(page);
+  const bridge = page.getByRole("button", { name: /전철 출발/ });
+  const trip = page.locator(".river-scene .trip");
   const bounds = await bridge.boundingBox();
   expect(bounds!.height).toBeGreaterThanOrEqual(44);
   await expect(trip).toHaveCSS("transform", "none");
@@ -75,9 +74,8 @@ test("rapid clicks are capped and turning on reduced motion cancels the ride", a
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
-  const bridge = page.getByRole("button", { name: /2호선 출발/ });
-  const trip = page.locator(".city-scene .trip");
-  await arrive(page);
+  const bridge = page.getByRole("button", { name: /전철 출발/ });
+  const trip = page.locator(".river-scene .trip");
   // Dispatch all activations before the animation can advance a frame.
   await bridge.evaluate((button: HTMLButtonElement) => {
     for (let tap = 0; tap < 5; tap++) button.click();
