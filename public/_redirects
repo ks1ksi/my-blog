@@ -1,5 +1,8 @@
 /og.jpg /og.png 301
 
+# The feed address of the previous site, which crawlers still request.
+/index.xml /rss.xml 301
+
 # Preserve shared links after correcting the problem number for 오큰수.
 /blog/백준-17928번-오큰수 /blog/백준-17298번-오큰수/ 301
 /blog/백준-17928번-오큰수/ /blog/백준-17298번-오큰수/ 301
