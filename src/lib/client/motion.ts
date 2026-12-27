@@ -117,7 +117,9 @@ export function showNavigationProgress(
   source: Element | undefined,
   signal: AbortSignal,
 ) {
-  const row = source?.closest<HTMLElement>(".post-card, .tag-index a");
+  const row = source?.closest<HTMLElement>(
+    ".post-tag, .post-card, .tag-index a",
+  );
   const progress = document.createElement("div");
   progress.className = "navigation-progress";
   progress.setAttribute("aria-hidden", "true");

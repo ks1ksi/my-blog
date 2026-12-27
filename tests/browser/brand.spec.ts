@@ -134,6 +134,27 @@ test("navigation moves only the arrow, and post tags have independent touch targ
   }
 });
 
+test("a pressed post tag is filled evenly around its text", async ({
+  page,
+}) => {
+  await page.goto("/blog/ostep-33-event-based-concurrency/");
+  const tag = page.locator(".article-tags .post-tag").first();
+  const label = tag.locator(".post-tag-label");
+  await tag.hover();
+  await page.mouse.down();
+  await expect(tag).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(label).toHaveCSS("background-color", "rgb(228, 226, 248)");
+  const [left, right] = await label.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const text = range.getBoundingClientRect();
+    const fill = element.getBoundingClientRect();
+    return [text.left - fill.left, fill.right - text.right];
+  });
+  expect(left).toBeGreaterThan(4);
+  expect(Math.abs(left - right)).toBeLessThan(1);
+});
+
 test("both k stems align without fonts and the compact header keeps its home link", async ({
   page,
 }) => {

@@ -30,7 +30,7 @@ const date = formatShortDate(entry.data.date);
     <div class="post-card-tags">
       {tags.slice(0, 3).map((tag) => (
         <a href={`/tags/${tag}/`} class="post-tag">
-          #{tag}
+          <span class="post-tag-label">#{tag}</span>
         </a>
       ))}
     </div>

@@ -125,7 +125,7 @@ const jsonLd = [
           <div class="article-tags">
             {post.data.tags.map((tag) => (
               <a href={`/tags/${tag}/`} class="post-tag">
-                #{tag}
+                <span class="post-tag-label">#{tag}</span>
               </a>
             ))}
           </div>
