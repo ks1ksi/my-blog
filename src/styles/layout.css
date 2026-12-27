@@ -133,6 +133,7 @@
 }
 .primary-nav :is(a, button):active,
 .theme-control:active {
+  color: var(--color-accent);
   --control-highlight: var(--color-accent-active);
 }
 .theme-control {
@@ -187,6 +188,10 @@ body:has(#theme-picker:popover-open) .theme-control {
   color: var(--color-accent);
   background: var(--color-accent-subtle);
 }
+.theme-picker button:active {
+  color: var(--color-accent);
+  background: var(--color-accent-active);
+}
 .theme-picker button:focus-visible {
   outline-offset: -2px;
 }
@@ -216,6 +221,7 @@ body:has(#theme-picker:popover-open) .theme-control {
   }
 }
 .text-link:active {
+  text-decoration-color: currentColor;
   text-decoration-thickness: 3px;
 }
 .eyebrow {
@@ -468,6 +474,11 @@ body:has(#theme-picker:popover-open) .theme-control {
     text-decoration: underline;
     text-underline-offset: 4px;
   }
+}
+.footer-links a:active {
+  color: var(--color-text-strong);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .footer-inner > p {
   color: var(--color-muted);

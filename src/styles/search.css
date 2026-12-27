@@ -22,6 +22,8 @@ dialog[data-fallback-modal] {
 }
 #search-dialog {
   container: search / inline-size;
+  /* The muted surface is invisible on this panel in the dark theme. */
+  --search-fill: color-mix(in srgb, var(--color-text-strong) 6%, transparent);
   width: min(40rem, 100% - min(8vw, 32px));
   /* The user-agent limit uses em and otherwise squeezes the field at zoom. */
   max-width: none;
@@ -102,6 +104,14 @@ dialog[data-fallback-modal] {
     color: var(--color-accent);
   }
 }
+/* Touch screens have no hover, so a press needs its own fill. */
+#search-dialog :is(button, .search-shortcuts a, .search-result):active {
+  background: var(--color-accent-active);
+}
+#search-dialog :is(button, .search-shortcuts a):active,
+.search-result:active strong {
+  color: var(--color-accent);
+}
 #search-dialog #search-close {
   flex-shrink: 0;
   white-space: nowrap;
@@ -110,6 +120,27 @@ dialog[data-fallback-modal] {
   flex: none;
   width: 44px;
   padding-inline: 0;
+}
+/* The field hugs this button, so its fill is smaller than its target. */
+#search-dialog #search-clear {
+  position: relative;
+  z-index: 0;
+  background: none;
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 6px;
+    border-radius: inherit;
+  }
+  @variant hover-or-focus {
+    &::before {
+      background: var(--color-accent-subtle);
+    }
+  }
+  &:active::before {
+    background: var(--color-accent-active);
+  }
 }
 #search-clear svg {
   margin-inline: auto;
@@ -167,7 +198,7 @@ dialog[data-fallback-modal] {
 #search-reload,
 #search-more {
   margin-block: var(--space-3) var(--space-1);
-  background: var(--color-surface-muted);
+  background: var(--search-fill);
 }
 #search-reload {
   margin-left: var(--space-2);
@@ -207,6 +238,8 @@ dialog[data-fallback-modal] {
     auto-fill,
     minmax(min(100%, max(8rem, 40%)), 1fr)
   );
+  /* Each fill extends past its text; keep it off the next column. */
+  column-gap: calc(var(--search-row-inset) * 2);
   margin-top: var(--space-1);
 }
 .search-shortcuts a {
@@ -254,7 +287,7 @@ dialog[data-fallback-modal] {
     #search-results:not([data-stale])
     li:first-child
     .search-result {
-    background: var(--color-surface-muted);
+    background: var(--search-fill);
   }
 }
 .search-result {

@@ -142,8 +142,11 @@
   }
   @media (hover: hover) {
     .viewer-actions :is(a, button):hover {
-      background: var(--color-accent-active);
+      background: var(--color-accent-subtle);
     }
+  }
+  .viewer-actions :is(a, button):active {
+    background: var(--color-accent-active);
   }
   .viewer-frame {
     display: flex;

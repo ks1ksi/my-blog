@@ -155,6 +155,29 @@ test("a pressed post tag is filled evenly around its text", async ({
   expect(Math.abs(left - right)).toBeLessThan(1);
 });
 
+test("panel controls show a press without relying on hover", async ({
+  page,
+  hasTouch,
+}) => {
+  const search = "[data-search-open]:visible";
+  const controls = [
+    [search, "#search-close"],
+    [search, ".search-shortcuts a"],
+    ["#theme-toggle", ".theme-picker button"],
+  ];
+  if (hasTouch) controls.push([".dock-section", ".sheet-list a[aria-current]"]);
+  for (const [opener, selector] of controls) {
+    await page.goto("/blog/ostep-33-event-based-concurrency/");
+    await page.locator(opener).click();
+    const control = page.locator(selector).first();
+    await control.hover();
+    await page.mouse.down();
+    await expect(control).toHaveCSS("background-color", "rgb(228, 226, 248)");
+    await page.mouse.move(1, 1);
+    await page.mouse.up();
+  }
+});
+
 test("both k stems align without fonts and the compact header keeps its home link", async ({
   page,
 }) => {

@@ -61,6 +61,14 @@
   list-style: none;
   cursor: pointer;
 }
+@media (hover: hover) {
+  :is(.table-of-contents, .comments) > summary:hover {
+    color: var(--color-accent);
+  }
+}
+:is(.table-of-contents, .comments) > summary:active {
+  color: var(--color-accent);
+}
 :is(.table-of-contents, .comments) > summary::-webkit-details-marker {
   display: none;
 }
@@ -240,6 +248,10 @@ article[data-pagefind-body]
     text-decoration-color: currentColor;
   }
 }
+article[data-pagefind-body] a:active {
+  text-decoration-thickness: 2px;
+  text-decoration-color: currentColor;
+}
 /* Photos and screenshots share the rounded corners of code blocks; the inset
    hairline keeps white screenshots from bleeding into the page. */
 article[data-pagefind-body] img {
@@ -393,6 +405,8 @@ article[data-pagefind-body] .copy-code-wrapper pre {
   text-overflow: ellipsis;
 }
 .copy-code {
+  position: relative;
+  z-index: 0;
   grid-area: 1/2;
   display: inline-flex;
   align-items: center;
@@ -431,14 +445,28 @@ article[data-pagefind-body] .copy-code-wrapper pre {
     transform: scale(0.5);
   }
 }
+/* The fill stays clear of the frame while the button keeps its 44px target. */
+.copy-code::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 6px 0;
+  border-radius: inherit;
+  background: var(--control-highlight, transparent);
+}
 @media (hover: hover) {
+  .copy-code:hover {
+    --control-highlight: var(--color-border);
+  }
   .copy-code:not([data-copied]):hover {
     color: var(--color-text-strong);
-    background: var(--color-border);
   }
 }
 .copy-code:active {
-  background: var(--color-border);
+  --control-highlight: var(--color-border);
+}
+.copy-code:not([data-copied]):active {
+  color: var(--color-text-strong);
 }
 .post-navigation {
   display: grid;
