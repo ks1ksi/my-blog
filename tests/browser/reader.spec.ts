@@ -484,6 +484,8 @@ test("reading links, images and native disclosures work with JavaScript disabled
     await expect(page.locator("#theme-toggle")).toBeHidden();
     await page.locator(".post-link").first().click();
     await expect(page.locator("article[data-pagefind-body]")).toBeVisible();
+    // The newest post may have neither images nor an outline.
+    await page.goto("/blog/2026-회고/");
     await expect(page.locator("article img").first()).toBeVisible();
     await page.locator(".table-of-contents summary").click();
     await expect(page.locator(".table-of-contents nav")).toBeVisible();
