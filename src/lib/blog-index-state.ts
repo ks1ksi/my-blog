@@ -29,11 +29,12 @@ export function restoreBlogIndexState(root = document) {
 }
 
 // A reload restores the scroll position while reopened years are still
-// closed. If the short page cut it off, continue to the saved position.
+// closed. If the short page cut it off, continue to the saved position. With
+// few posts in the newest years that page may not scroll at all.
 function restoreWithScroll() {
   const root = document.documentElement;
   const height = root.scrollHeight;
-  const cutOff = window.scrollY > 0 && scrollY + innerHeight >= height - 1;
+  const cutOff = window.scrollY + innerHeight >= height - 1;
   restoreBlogIndexState();
   const saved: unknown = history.state?.scrollY;
   if (!cutOff || root.scrollHeight <= height) return;

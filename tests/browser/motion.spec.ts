@@ -79,10 +79,11 @@ test("the outline follows reading and in-page links leave history immediate", as
 
 test("closing a pinned year keeps its heading in place", async ({ page }) => {
   await openScrollableArchive(page);
-  // An open year below keeps the page long enough to hold the heading.
+  // An open year below keeps the page long enough to hold the heading. The
+  // newest years can be too short to pin theirs, so take the last but one.
   const id = await page
     .locator("[data-year-details][open]")
-    .nth(1)
+    .nth(-2)
     .getAttribute("id");
   const year = page.locator(`#${id}`);
   const summary = year.locator("summary");

@@ -1,3 +1,4 @@
+import { openScrollableArchive } from "./archive";
 import { expect, test, type Page } from "@playwright/test";
 
 const ARTICLE = "/blog/ostep-33-event-based-concurrency/";
@@ -35,7 +36,7 @@ test("the bottom bar switches tabs and shows where the reader is", async ({
 test("only the content moves between pages, never the header", async ({
   page,
 }) => {
-  await page.goto("/blog/");
+  await openScrollableArchive(page);
   await page.evaluate(() => window.scrollTo(0, 300));
   for (const [act, direction] of [
     [() => page.locator(".post-link").nth(5).click(), "deeper"],
