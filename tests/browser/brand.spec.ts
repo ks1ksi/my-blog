@@ -118,7 +118,9 @@ test("navigation moves only the arrow, and post tags have independent touch targ
     await page.goto("/blog/ostep-33-event-based-concurrency/");
     const tag = page.locator(".post-tag:visible").first();
     const { width, height } = (await tag.boundingBox())!;
-    expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+    // Short names stay narrower than 44px so that tags are spaced evenly.
+    expect(height).toBeGreaterThanOrEqual(44);
+    expect(width).toBeGreaterThanOrEqual(36);
     const target = await tag.getAttribute("href");
     await tag.tap();
     await expect(page).toHaveURL((url) => url.pathname === target);
@@ -132,6 +134,38 @@ test("navigation moves only the arrow, and post tags have independent touch targ
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(arrow).toHaveCSS("transform", "none");
   }
+});
+
+test("article tags are spaced evenly without overlapping tap areas", async ({
+  page,
+}) => {
+  await page.goto("/blog/백준-25406번-식사-계획-세우기/");
+  await page.evaluate(() => document.fonts.ready);
+  const tags = await page
+    .locator(".article-tags .post-tag")
+    .evaluateAll((els) =>
+      els.map((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el.querySelector(".post-tag-label")!);
+        const text = range.getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        return {
+          top: box.top,
+          left: box.left,
+          right: box.right,
+          textLeft: text.left,
+          textRight: text.right,
+        };
+      }),
+    );
+  const pairs = tags
+    .slice(1)
+    .map((tag, i) => [tags[i], tag] as const)
+    .filter(([a, b]) => a.top === b.top);
+  expect(pairs.length).toBeGreaterThan(2);
+  const gaps = pairs.map(([a, b]) => b.textLeft - a.textRight);
+  expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(1);
+  for (const [a, b] of pairs) expect(b.left - a.right).toBeGreaterThan(-0.1);
 });
 
 test("a pressed post tag is filled evenly around its text", async ({

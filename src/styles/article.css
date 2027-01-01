@@ -29,7 +29,20 @@
   display: flex;
   flex-wrap: wrap;
   min-width: 0;
-  gap: var(--space-1) var(--space-3);
+  /* Each link pads itself by half the gap, so the space between names is equal
+     however short they are and neighboring tap areas meet without overlapping. */
+  --tag-gap: var(--space-3);
+  margin-inline: calc(var(--tag-gap) / -2);
+  & .post-tag {
+    min-width: 0;
+    padding-inline: calc(var(--tag-gap) / 2);
+  }
+  @media (any-pointer: coarse) {
+    --tag-gap: var(--space-4);
+    & .post-tag {
+      min-height: 44px;
+    }
+  }
 }
 .article-title {
   font-size: var(--text-display);

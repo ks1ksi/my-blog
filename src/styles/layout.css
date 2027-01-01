@@ -383,12 +383,6 @@ body:has(#theme-picker:popover-open) .theme-control {
   padding: 0.125rem 0.375rem;
   border-radius: var(--radius-sm);
 }
-@media (any-pointer: coarse) {
-  .article-tags .post-tag {
-    min-width: 44px;
-    min-height: 44px;
-  }
-}
 @container posts (width >= 45rem) {
   .post-card {
     grid-template-columns: auto minmax(4rem, 1fr) auto 5.25rem;
