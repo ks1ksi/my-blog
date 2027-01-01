@@ -45,11 +45,13 @@ for (const route of ["/", "/blog/"])
           for (const year of years) year.open = true;
         });
       }
-      const y = route === "/" ? 400 : 1200;
-      await page.evaluate(async (y) => {
-        await document.fonts.ready;
-        scrollTo(0, y);
-      }, y);
+      await page.evaluate(() => document.fonts.ready);
+      // Short titles can leave the home page less than 400px to scroll.
+      const y = await page.evaluate(
+        (y) => Math.min(y, document.documentElement.scrollHeight - innerHeight),
+        route === "/" ? 400 : 1200,
+      );
+      await page.evaluate((y) => scrollTo(0, y), y);
       await page.waitForFunction((y) => scrollY === y, y);
       const header = await page.locator(".site-header").boundingBox();
       const bg = await page
