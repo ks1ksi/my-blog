@@ -178,7 +178,6 @@ it("creates a Korean draft, preserves punctuation and refuses duplicate files an
   expect(parseFrontmatter(file.text).frontmatter).toMatchObject({
     title,
     draft: true,
-    leadPhoto: false,
     tags: [],
     date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
   });

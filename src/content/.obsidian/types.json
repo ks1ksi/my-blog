@@ -5,7 +5,6 @@
     "updatedDate": "date",
     "draft": "checkbox",
     "description": "text",
-    "tags": "tags",
-    "leadPhoto": "checkbox"
+    "tags": "tags"
   }
 }
